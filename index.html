@@ -169,6 +169,12 @@
       padding: 2px 7px; border-radius: 4px; border: 1px solid var(--border);
       background: #e2e8f0; color: #1e293b; margin-left: 4px;
     }
+    .div-pill {
+      display: inline-block; font-size: 11px; font-weight: 800;
+      padding: 2px 6px; border-radius: 4px; border: 1px solid #0f766e;
+      background: #ccfbf1; color: #0f766e; margin-left: 4px;
+    }
+    .div-pill.vip { border-color: #92400e; background: #fef3c7; color: #92400e; }
     .zone-high { background: #fee2e2; color: #991b1b; border-color: #991b1b; }
     .zone-low { background: #dcfce7; color: #166534; border-color: #166534; }
     .zone-mid { background: #fef9c3; color: #854d0e; border-color: #854d0e; }
@@ -226,8 +232,8 @@
   <!-- タブ1: 市場 -->
   <section id="tab-market" class="card">
     <div class="row" style="margin-bottom:6px;">
-      <strong style="font-size:16px;">市場（高値圏・安値圏チェック）</strong>
-      <span class="sub">タップで足種チャート表示</span>
+      <strong style="font-size:16px;">市場（高値圏・安値圏・配当率）</strong>
+      <span class="sub">18歩配当 / 36歩見直し</span>
     </div>
     <div id="marketList"></div>
   </section>
@@ -259,7 +265,7 @@
       <div id="holdingsList"></div>
     </div>
     <div class="card">
-      <strong style="font-size:16px;">取引履歴</strong>
+      <strong style="font-size:16px;">取引・配当履歴</strong>
       <div class="log" id="tradeLogList" style="margin-top:8px;"></div>
     </div>
     <div class="card">
@@ -339,7 +345,7 @@
 
   <!-- タブ4: 預金通帳 -->
   <section id="tab-bank" class="card hidden">
-    <strong style="font-size:16px;">銀行預金（生活防衛資金・年2回決算）</strong>
+    <strong style="font-size:16px;">銀行預金（生活防衛資金・18歩決算）</strong>
     <div class="grid-2" style="margin-top:8px;">
       <input type="number" id="bankAmount" min="1" step="10" value="50" />
       <div class="grid-2" style="margin-top:0;">
@@ -348,9 +354,9 @@
       </div>
     </div>
     <hr style="margin:14px 0; border:0; border-top:2px dashed #cbd5e1;" />
-    <strong style="font-size:16px;">預金通帳（入出金・半年利息履歴）</strong>
+    <strong style="font-size:16px;">預金通帳（入出金・利息履歴）</strong>
     <div class="log" id="bankLogList" style="margin-top:8px;"></div>
-    <div class="mini-strip" id="accruedInterestText" style="margin-top:8px;">次回決算（2月末・8月末）までの見込み利息: ¥0.00</div>
+    <div class="mini-strip" id="accruedInterestText" style="margin-top:8px;">次回決算（18歩ごと）までの見込み利息: ¥0.00</div>
   </section>
 
   <!-- タブ5: 親管理 -->
@@ -419,7 +425,7 @@
     </div>
   </section>
 
-  <!-- チャートモーダル（月足・日足・時間足） -->
+  <!-- チャートモーダル -->
   <div id="chartModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card stack">
       <div class="row">
@@ -441,7 +447,7 @@
     </div>
   </div>
 
-  <!-- 確認モーダル（はい・いいえ） -->
+  <!-- 確認モーダル -->
   <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card stack">
       <strong id="confirmTitle" style="font-size:17px;">実行の確認</strong>
@@ -470,26 +476,34 @@
     const LOSS_CUT_RATIO = 100;
     const MAX_LEVERAGE_CAP = 25;
     const ANNUAL_DEPOSIT_RATE = 0.005;
+    const PAYOUT_INTERVAL_STEPS = 18;      // 1/10時間軸：半年（約180日）→ 18歩で利息・配当
+    const DIV_REVIEW_INTERVAL_STEPS = 36;  // 1/10時間軸：1年（約365日）→ 36歩で配当率見直し
 
     const ASSETS = [
-      { id: "USDJPY", name: "ドル円（FX基準）", kind: "為替" },
-      { id: "N225", name: "日経225", kind: "指数" },
-      { id: "SP500_JPY", name: "S&P500(円)", kind: "指数" },
-      { id: "ACWI", name: "オルカン(近似)", kind: "指数" },
-      { id: "NVDA_JPY", name: "NVIDIA(円)", kind: "米国株" },
-      { id: "6594", name: "ニデック", kind: "日本株" },
-      { id: "7974", name: "任天堂", kind: "日本株" },
-      { id: "6752", name: "パナソニック", kind: "日本株" },
-      { id: "7270", name: "SUBARU", kind: "日本株" },
-      { id: "9983", name: "ファーストリテイリング", kind: "日本株" },
-      { id: "9984", name: "ソフトバンクG", kind: "日本株" },
-      { id: "9501", name: "東京電力HD", kind: "日本株" },
-      { id: "AAPL_JPY", name: "Apple(円)", kind: "米国株" },
-      { id: "AMZN_JPY", name: "Amazon(円)", kind: "米国株" },
-      { id: "MSFT_JPY", name: "Microsoft(円)", kind: "米国株" },
-      { id: "KO_JPY", name: "Coca-Cola(円)", kind: "米国株" }
+      { id: "USDJPY", name: "ドル円（FX基準）", kind: "為替", baseDiv: 0, minDiv: 0, maxDiv: 0 },
+      { id: "N225", name: "日経225", kind: "指数", baseDiv: 0, minDiv: 0, maxDiv: 0 },
+      { id: "SP500_JPY", name: "S&P500(円)", kind: "指数", baseDiv: 0, minDiv: 0, maxDiv: 0 },
+      { id: "ACWI", name: "オルカン(近似)", kind: "指数", baseDiv: 0, minDiv: 0, maxDiv: 0 },
+      { id: "NVDA_JPY", name: "NVIDIA(円)", kind: "米国株", baseDiv: 0.1, minDiv: 0.0, maxDiv: 0.5 },
+      { id: "6594", name: "ニデック", kind: "日本株", baseDiv: 1.4, minDiv: 0.5, maxDiv: 2.2 },
+      { id: "7974", name: "任天堂", kind: "日本株", baseDiv: 2.2, minDiv: 1.2, maxDiv: 3.4 },
+      { id: "6752", name: "パナソニック", kind: "日本株", baseDiv: 2.5, minDiv: 1.2, maxDiv: 3.8 },
+      { id: "7270", name: "SUBARU", kind: "日本株", baseDiv: 6.0, minDiv: 5.5, maxDiv: 6.5, vipDiv: true },
+      { id: "9983", name: "ファーストリテイリング", kind: "日本株", baseDiv: 1.0, minDiv: 0.5, maxDiv: 1.8 },
+      { id: "9984", name: "ソフトバンクG", kind: "日本株", baseDiv: 0.6, minDiv: 0.0, maxDiv: 1.4 },
+      { id: "9501", name: "東京電力HD", kind: "日本株", baseDiv: 0.0, minDiv: 0.0, maxDiv: 0.5 },
+      { id: "AAPL_JPY", name: "Apple(円)", kind: "米国株", baseDiv: 0.5, minDiv: 0.3, maxDiv: 1.0 },
+      { id: "AMZN_JPY", name: "Amazon(円)", kind: "米国株", baseDiv: 0.0, minDiv: 0.0, maxDiv: 0.2 },
+      { id: "MSFT_JPY", name: "Microsoft(円)", kind: "米国株", baseDiv: 0.7, minDiv: 0.4, maxDiv: 1.2 },
+      { id: "KO_JPY", name: "Coca-Cola(円)", kind: "米国株", baseDiv: 3.0, minDiv: 2.4, maxDiv: 3.8 }
     ];
     const TRADEABLE_ASSETS = ASSETS.filter(a => a.id !== "USDJPY");
+
+    function createDefaultDividendRates() {
+      const rates = {};
+      ASSETS.forEach(a => { rates[a.id] = a.baseDiv; });
+      return rates;
+    }
 
     function clipNews20(text) {
       const s = String(text || "").trim();
@@ -510,11 +524,6 @@
       const start = new Date(Date.UTC(2027, 0, 1));
       const d = new Date(start.getTime() + Math.max(0, stepIdx) * 86400000);
       return d.toISOString().slice(0, 10);
-    }
-
-    function isInterestSettlementDay(dateStr) {
-      const [, m, d] = String(dateStr).split("-").map(Number);
-      return (m === 2 && d === 28) || (m === 8 && d === 31);
     }
 
     function createFallbackMarket() {
@@ -579,6 +588,7 @@
         idx: 0, lastChildStepDate: "", cash: 0, deposit: 0,
         accruedInterest: 0,
         laborBase: INITIAL_LABOR_BASE,
+        dividendRates: createDefaultDividendRates(),
         positions: {}, avgCosts: {},
         fxAccount: { balance: 0, position: null },
         tradeLogs: [], bankLogs: [], laborLogs: [],
@@ -608,9 +618,10 @@
         const accruedInterest = Number.isFinite(Number(parsed.accruedInterest))
           ? Math.max(0, Number(parsed.accruedInterest))
           : 0;
+        const dividendRates = { ...createDefaultDividendRates(), ...(parsed.dividendRates || {}) };
         return {
           ...defaultState(), ...parsed,
-          idx: safeIdx, laborBase, accruedInterest,
+          idx: safeIdx, laborBase, accruedInterest, dividendRates,
           positions: parsed.positions || {}, avgCosts: parsed.avgCosts || {},
           fxAccount: normalizeFxAccount(parsed.fxAccount),
           tradeLogs: Array.isArray(parsed.tradeLogs) ? parsed.tradeLogs : [],
@@ -660,6 +671,49 @@
     }
     function unitPrice(id) { return unitPriceAt(state.idx, id); }
     function getCurrentFxPrice() { return fxTicks.length ? fxTicks[fxTicks.length - 1] : Number(market.prices[state.idx].USDJPY); }
+
+    function getDividendRate(id) {
+      const a = ASSETS.find(x => x.id === id);
+      if (!a || a.maxDiv <= 0) return 0;
+      const cur = Number(state.dividendRates?.[id] ?? a.baseDiv);
+      return Math.max(a.minDiv, Math.min(a.maxDiv, +cur.toFixed(2)));
+    }
+
+    function reviewDividendRates() {
+      ASSETS.forEach(a => {
+        if (a.maxDiv <= 0) return;
+        const cur = getDividendRate(a.id);
+        const range = getRangeInfo(a.id, 60);
+        let delta = 0;
+        if (a.id === "7270") {
+          // SUBARUは5.5%〜6.5%の特別高配当レンジ内で推移
+          delta = range.pctPos >= 75 ? -0.25 : (range.pctPos <= 25 ? 0.25 : (Math.random() - 0.5) * 0.3);
+        } else {
+          delta = range.pctPos >= 80 ? -0.2 : (range.pctPos <= 20 ? 0.2 : (Math.random() - 0.5) * 0.2);
+        }
+        const next = Math.max(a.minDiv, Math.min(a.maxDiv, +(cur + delta).toFixed(2)));
+        state.dividendRates[a.id] = next;
+      });
+      pushLog("event", "配当率見直し（36歩周期）：SUBARUは5.5〜6.5%レンジ維持");
+    }
+
+    function payDividends() {
+      let totalDiv = 0;
+      TRADEABLE_ASSETS.forEach(a => {
+        const qty = state.positions[a.id] || 0;
+        const rate = getDividendRate(a.id);
+        if (qty <= 0.0001 || rate <= 0) return;
+        const payout = +(qty * unitPrice(a.id) * (rate / 100) / 2).toFixed(2);
+        if (payout >= 0.01) {
+          state.cash = +(state.cash + payout).toFixed(2);
+          totalDiv += payout;
+          pushLog("trade", `【配当金】${a.name}（${rate.toFixed(1)}%）`, `+¥${payout.toFixed(2)}`);
+        }
+      });
+      if (totalDiv > 0) {
+        pushLog("event", `配当金入金（18歩周期）：合計 +¥${totalDiv.toFixed(2)}`);
+      }
+    }
 
     function calcFxMetrics(extraUnits = 0) {
       const acc = normalizeFxAccount(state.fxAccount);
@@ -764,7 +818,8 @@
     function openChartModal(id) {
       activeChartAssetId = id;
       const asset = ASSETS.find(a => a.id === id) || ASSETS[0];
-      document.getElementById("chartTitle").textContent = `${asset.name}（${asset.kind}）チャート`;
+      const divText = asset.maxDiv > 0 ? ` ／ 配当率 ${getDividendRate(id).toFixed(1)}%` : "";
+      document.getElementById("chartTitle").textContent = `${asset.name}（${asset.kind}${divText}）`;
       document.getElementById("goTradeFromChartBtn").textContent =
         id === "USDJPY" ? "FX売買画面へ進む" : "この銘柄を売買画面で選ぶ";
       renderDetailChart();
@@ -906,19 +961,26 @@
       if (delta < 0 && state.idx <= 0) { alert("これ以上は戻れません（開始日です）。"); return false; }
       state.idx = Math.max(0, Math.min(maxIdx, nextIdx));
 
-      if (delta > 0 && state.deposit > 0) {
-        const dailyInterest = (state.deposit * ANNUAL_DEPOSIT_RATE) / 365;
-        state.accruedInterest = +((state.accruedInterest || 0) + dailyInterest).toFixed(4);
-        const dateStr = formatDisplayDate(state.idx);
-        if (isInterestSettlementDay(dateStr) && state.accruedInterest >= 0.01) {
-          const payout = +state.accruedInterest.toFixed(2);
-          state.deposit = +(state.deposit + payout).toFixed(2);
-          state.accruedInterest = 0;
-          pushLog("bank", "普通預金利息（半年決算）", `+¥${payout.toFixed(2)}`);
+      if (delta > 0) {
+        if (state.deposit > 0) {
+          const stepInterest = (state.deposit * ANNUAL_DEPOSIT_RATE) / PAYOUT_INTERVAL_STEPS;
+          state.accruedInterest = +((state.accruedInterest || 0) + stepInterest).toFixed(4);
+        }
+        if (state.idx > 0 && state.idx % DIV_REVIEW_INTERVAL_STEPS === 0) {
+          reviewDividendRates();
+        }
+        if (state.idx > 0 && state.idx % PAYOUT_INTERVAL_STEPS === 0) {
+          if (state.accruedInterest >= 0.01) {
+            const payout = +state.accruedInterest.toFixed(2);
+            state.deposit = +(state.deposit + payout).toFixed(2);
+            state.accruedInterest = 0;
+            pushLog("bank", "普通預金利息（18歩決算）", `+¥${payout.toFixed(2)}`);
+          }
+          payDividends();
         }
       } else if (delta < 0 && (state.accruedInterest || 0) > 0) {
-        const dailyInterest = (state.deposit * ANNUAL_DEPOSIT_RATE) / 365;
-        state.accruedInterest = Math.max(0, +(state.accruedInterest - dailyInterest).toFixed(4));
+        const stepInterest = (state.deposit * ANNUAL_DEPOSIT_RATE) / PAYOUT_INTERVAL_STEPS;
+        state.accruedInterest = Math.max(0, +(state.accruedInterest - stepInterest).toFixed(4));
       }
 
       if (!byParent) state.lastChildStepDate = getTodayJST();
@@ -1002,7 +1064,7 @@
         if (!arr.length) { el.innerHTML = `<div class="sub">${emptyMsg}</div>`; return; }
         el.innerHTML = arr.map(r => `<div><span><strong>${r.date}</strong> ${r.text}</span><strong>${r.amountText || ""}</strong></div>`).join("");
       };
-      renderRows("tradeLogList", state.tradeLogs, "まだ取引履歴はありません。");
+      renderRows("tradeLogList", state.tradeLogs, "まだ取引・配当履歴はありません。");
       renderRows("bankLogList", state.bankLogs, "まだ入出金履歴はありません。");
       renderRows("laborLogList", state.laborLogs, "まだ労働・ボーナス履歴はありません。");
       renderRows("eventLogList", state.eventLogs, "まだイベント履歴はありません。");
@@ -1012,8 +1074,9 @@
         return acc + (Number.isFinite(n) ? n : 0);
       }, 0);
       document.getElementById("laborTotalText").textContent = `累計 ¥${Math.round(laborSum).toLocaleString()}`;
+      const rem = (PAYOUT_INTERVAL_STEPS - (state.idx % PAYOUT_INTERVAL_STEPS)) % PAYOUT_INTERVAL_STEPS || PAYOUT_INTERVAL_STEPS;
       document.getElementById("accruedInterestText").textContent =
-        `次回決算（2月末・8月末）までの見込み利息: ¥${(state.accruedInterest || 0).toFixed(2)}`;
+        `次回決算（あと${rem}歩）見込み利息: ¥${(state.accruedInterest || 0).toFixed(2)}`;
     }
 
     function renderHoldingsTab() {
@@ -1030,12 +1093,13 @@
           const qty = state.positions[a.id], p = unitPrice(a.id), avg = state.avgCosts[a.id] || p;
           const val = qty * p, cost = qty * avg, pnl = val - cost, pnlPct = cost > 0 ? (pnl / cost) * 100 : 0;
           const cls = pnl >= 0 ? "up" : "down", sign = pnl >= 0 ? "+" : "";
+          const rate = getDividendRate(a.id);
           stockVal += val; stockCost += cost;
           const div = document.createElement("div");
           div.className = "asset-item";
           div.innerHTML = `
             <div>
-              <div style="font-size:16px;"><strong>${a.name}</strong> <span class="pill">${a.kind}</span></div>
+              <div style="font-size:16px;"><strong>${a.name}</strong> <span class="pill">${a.kind}</span>${rate > 0 ? `<span class="div-pill ${a.vipDiv ? "vip" : ""}">配当${rate.toFixed(1)}%</span>` : ""}</div>
               <div class="lead">数量 ${qty.toFixed(2)} ／ 取得単価 ¥${avg.toFixed(2)} → 現在 ¥${p.toFixed(2)}</div>
             </div>
             <div style="text-align:right;">
@@ -1084,12 +1148,16 @@
       ASSETS.forEach(a => {
         const info = getRangeInfo(a.id, 60);
         const qty = state.positions[a.id] || 0;
+        const rate = getDividendRate(a.id);
         const qtyText = a.id === "USDJPY" ? "FX基準" : `保有 ${qty.toFixed(2)}`;
+        const divBadge = a.maxDiv > 0
+          ? `<span class="div-pill ${a.vipDiv ? "vip" : ""}">配当${rate.toFixed(1)}%</span>`
+          : "";
         const div = document.createElement("div");
         div.className = "asset-item";
         div.innerHTML = `
           <div>
-            <div style="font-size:16px;"><strong>${a.name}</strong> <span class="pill ${info.cls}">${info.label} ${Math.round(info.pctPos)}%</span></div>
+            <div style="font-size:16px;"><strong>${a.name}</strong> <span class="pill ${info.cls}">${info.label} ${Math.round(info.pctPos)}%</span>${divBadge}</div>
             <div class="lead">現在 ¥${info.cur.toFixed(2)} ／ ${qtyText}</div>
           </div>
           <div style="text-align:right;">
@@ -1124,7 +1192,8 @@
     const sel = document.getElementById("tradeSymbol");
     TRADEABLE_ASSETS.forEach(a => {
       const opt = document.createElement("option");
-      opt.value = a.id; opt.textContent = `${a.name}（${a.kind}）`;
+      const rateTag = a.maxDiv > 0 ? `・配当${getDividendRate(a.id).toFixed(1)}%` : "";
+      opt.value = a.id; opt.textContent = `${a.name}（${a.kind}${rateTag}）`;
       sel.appendChild(opt);
     });
     document.querySelectorAll(".tabs button").forEach(b => { b.onclick = () => switchTab(b.dataset.tab); });
@@ -1404,6 +1473,7 @@
             ...defaultState(), ...parsed.state,
             laborBase: Number.isFinite(Number(parsed.state.laborBase)) ? Number(parsed.state.laborBase) : INITIAL_LABOR_BASE,
             accruedInterest: Number.isFinite(Number(parsed.state.accruedInterest)) ? Number(parsed.state.accruedInterest) : 0,
+            dividendRates: { ...createDefaultDividendRates(), ...(parsed.state.dividendRates || {}) },
             fxAccount: normalizeFxAccount(parsed.state.fxAccount)
           };
           saveState(); resetFxTicksForCurrentDay(); render(); return;
