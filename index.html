@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>ブロック経済シミュレーター</title>
+  <link rel="apple-touch-icon" sizes="180x180" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%232e7d32'/%3E%3Crect x='36' y='34' width='108' height='112' rx='14' fill='%23ffffff'/%3E%3Ctext x='90' y='114' font-size='72' font-weight='800' text-anchor='middle' fill='%231b5e20'%3E%E7%B5%8C%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" href="data:," />
   <style>
     :root {
       --bg: #e9f0e6;
@@ -382,6 +384,17 @@
         <div class="grid-2">
           <button class="primary" id="bonusBtn">💎 ボーナス +¥350</button>
           <button class="secondary" id="bonusMinusBtn" style="color:var(--down);">💎 ボーナス -¥350</button>
+        </div>
+        <div class="kpi" style="margin-top:4px;">
+          <div class="sub">自由金額設定（＋付与 / −取り消し）</div>
+          <div class="grid-2" style="margin-top:6px;">
+            <input type="text" id="customLaborLabel" placeholder="項目名（例：お手伝い）" />
+            <input type="number" id="customLaborAmt" min="1" step="1" placeholder="金額（円）" />
+          </div>
+          <div class="grid-2" style="margin-top:6px;">
+            <button class="primary" id="customLaborPlusBtn">＋ 自由付与</button>
+            <button class="secondary" id="customLaborMinusBtn" style="color:var(--down);">− 自由取り消し</button>
+          </div>
         </div>
         <hr style="margin:8px 0; border:0; border-top:2px dashed #cbd5e1;" />
         <strong>キャラの顔写真設定</strong>
@@ -1351,6 +1364,26 @@
     document.getElementById("choreTrashMinusBtn").onclick = () => adjustLaborCash(-10, "ゴミ出し取消");
     document.getElementById("bonusBtn").onclick = () => adjustLaborCash(350, "ボーナス");
     document.getElementById("bonusMinusBtn").onclick = () => adjustLaborCash(-350, "ボーナス取消");
+
+    const getCustomLaborInput = () => {
+      const amt = Number(document.getElementById("customLaborAmt").value || 0);
+      const rawLabel = String(document.getElementById("customLaborLabel").value || "").trim();
+      if (!Number.isFinite(amt) || amt <= 0) {
+        alert("金額を1以上で入力してください");
+        return null;
+      }
+      return { amt, label: rawLabel || "自由調整" };
+    };
+    document.getElementById("customLaborPlusBtn").onclick = () => {
+      const info = getCustomLaborInput();
+      if (!info) return;
+      adjustLaborCash(info.amt, info.label);
+    };
+    document.getElementById("customLaborMinusBtn").onclick = () => {
+      const info = getCustomLaborInput();
+      if (!info) return;
+      adjustLaborCash(-info.amt, `${info.label}取消`);
+    };
 
     function buildBackupText() { return JSON.stringify({ savedAt: new Date().toISOString(), state }, null, 2); }
     document.getElementById("showBackupBtn").onclick = () => { document.getElementById("backupBox").value = buildBackupText(); };
