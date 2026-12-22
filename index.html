@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ブロック経済シミュレーター</title>
+  <style>
+    :root {
+      --bg: #e9f0e6;
+      --card: #ffffff;
+      --text: #1b221e;
+      --muted: #475569;
+      --accent: #2e7d32;
+      --accent-dark: #1b5e20;
+      --up: #0f766e;
+      --down: #b91c1c;
+      --border: #2b352f;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+      background:
+        linear-gradient(90deg, rgba(43,53,47,0.04) 1px, transparent 1px) 0 0 / 24px 24px,
+        linear-gradient(rgba(43,53,47,0.04) 1px, transparent 1px) 0 0 / 24px 24px,
+        var(--bg);
+      color: var(--text);
+      padding: 8px 10px 92px;
+      font-size: 15px;
+    }
+    .sticky-header {
+      position: sticky;
+      top: 6px;
+      z-index: 15;
+      padding: 9px 11px;
+      margin-bottom: 10px;
+      box-shadow: 0 3px 0 var(--border);
+    }
+    .card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      box-shadow: 0 4px 0 var(--border);
+      border-radius: 6px;
+      padding: 13px;
+      margin-bottom: 12px;
+    }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .hero-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .avatar-box {
+      width: 44px; height: 44px; flex: 0 0 44px;
+      border: 2px solid var(--border); border-radius: 6px;
+      background: #dbeafe; display: grid; place-items: center;
+      overflow: hidden;
+    }
+    .avatar-box img {
+      width: 100%; height: 100%;
+      object-fit: cover; object-position: 50% 22%;
+    }
+    .date-badge { font-size: 16px; font-weight: 800; letter-spacing: 0.01em; line-height: 1.2; }
+    .sub { font-size: 13px; color: var(--muted); font-weight: 600; line-height: 1.25; }
+    .lead { font-size: 15px; font-weight: 700; color: var(--text); }
+    .news {
+      margin-top: 6px;
+      padding: 5px 8px;
+      border-radius: 4px;
+      border: 2px solid #1e3a8a;
+      background: #eff6ff;
+      color: #1e3a8a;
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .news.flash { background: #fef3c7; border-color: #92400e; color: #92400e; }
+    .news.alert { background: #fee2e2; border-color: #991b1b; color: #991b1b; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+    .fx-transfer-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 6px;
+      margin-top: 8px;
+      align-items: center;
+    }
+    .fx-transfer-row input { min-width: 0; }
+    .fx-transfer-row button.primary,
+    .fx-transfer-row button.secondary {
+      width: auto;
+      padding: 10px 10px;
+      white-space: nowrap;
+    }
+    .kpi {
+      background: #f4f7f4;
+      border: 2px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 7px 9px;
+      min-width: 0;
+    }
+    .kpi .val { font-size: 17px; font-weight: 800; margin-top: 1px; color: var(--text); line-height: 1.2; }
+    .kpi .pnl-line { font-size: 16px; font-weight: 800; line-height: 1.25; }
+    .kpi .base-line { font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+    .summary-banner {
+      background: #f8fafc;
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .mini-strip {
+      background: #eef2ff;
+      border: 2px solid #1e3a8a;
+      border-radius: 4px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #1e3a8a;
+    }
+    .tabs {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      background: #fff; border-top: 2px solid var(--border);
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+      z-index: 20;
+    }
+    .tabs button {
+      border: 0; background: transparent; padding: 8px 2px;
+      font-size: 12px; font-weight: 800; color: var(--muted); border-radius: 4px;
+    }
+    .tabs button.active { background: #dcfce7; color: var(--accent-dark); outline: 2px solid var(--border); }
+    button.primary {
+      background: var(--accent); color: #fff;
+      border: 2px solid var(--border); box-shadow: 0 3px 0 var(--border);
+      border-radius: 4px; padding: 11px 14px; font-size: 14px; font-weight: 800; width: 100%;
+    }
+    button.secondary {
+      background: #e2e8f0; color: #0f172a;
+      border: 2px solid var(--border); box-shadow: 0 3px 0 var(--border);
+      border-radius: 4px; padding: 7px 10px; font-size: 13px; font-weight: 800;
+      white-space: nowrap;
+    }
+    button.tf-btn {
+      background: #f1f5f9; color: #0f172a;
+      border: 2px solid var(--border); border-radius: 4px;
+      padding: 6px 8px; font-size: 13px; font-weight: 800;
+    }
+    button.tf-btn.active { background: #1e3a8a; color: #fff; }
+    button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--border); }
+    button:disabled { opacity: 0.5; transform: none; }
+    .asset-item {
+      border-bottom: 2px dashed #cbd5e1; padding: 12px 0;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .asset-item:last-child { border-bottom: 0; }
+    .up { color: var(--up); font-weight: 800; }
+    .down { color: var(--down); font-weight: 800; }
+    input, select, textarea {
+      width: 100%; padding: 10px; border: 2px solid var(--border);
+      border-radius: 4px; font-size: 15px; background: #fff;
+    }
+    textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; min-height: 110px; }
+    .stack { display: flex; flex-direction: column; gap: 8px; }
+    .log { font-size: 13px; color: var(--text); max-height: 220px; overflow: auto; }
+    .log div { padding: 6px 0; border-bottom: 1px dashed #cbd5e1; display: flex; justify-content: space-between; gap: 8px; }
+    .pill {
+      display: inline-block; font-size: 12px; font-weight: 800;
+      padding: 2px 7px; border-radius: 4px; border: 1px solid var(--border);
+      background: #e2e8f0; color: #1e293b; margin-left: 4px;
+    }
+    .zone-high { background: #fee2e2; color: #991b1b; border-color: #991b1b; }
+    .zone-low { background: #dcfce7; color: #166534; border-color: #166534; }
+    .zone-mid { background: #fef9c3; color: #854d0e; border-color: #854d0e; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.58);
+      display: flex; align-items: center; justify-content: center;
+      padding: 14px; z-index: 50;
+    }
+    .modal-card {
+      width: 100%; max-width: 440px;
+      background: #fff; border: 3px solid var(--border);
+      box-shadow: 0 6px 0 var(--border); border-radius: 8px; padding: 16px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="card sticky-header">
+    <div class="row">
+      <div class="hero-left">
+        <div class="avatar-box" id="avatarBox" aria-label="案内キャラ">
+          <img id="avatarImg" alt="案内キャラ" style="display:none;" />
+          <svg id="blockChar" viewBox="0 0 16 16" width="34" height="34" shape-rendering="crispEdges" style="display:block;">
+            <rect x="2" y="1" width="12" height="3" fill="#2e7d32" />
+            <rect x="3" y="4" width="10" height="10" fill="#f4c29f" />
+            <rect x="4" y="7" width="2" height="2" fill="#1b221e" />
+            <rect x="10" y="7" width="2" height="2" fill="#1b221e" />
+            <rect id="charMouth" x="6" y="11" width="4" height="1" fill="#1b221e" />
+            <rect id="charCheekL" x="3" y="9" width="1" height="1" fill="#f87171" opacity="0" />
+            <rect id="charCheekR" x="12" y="9" width="1" height="1" fill="#f87171" opacity="0" />
+          </svg>
+        </div>
+        <div style="min-width:0;">
+          <div class="date-badge" id="currentDate">2027-01-01</div>
+          <div class="sub" id="charMoodText">ゼロからスタート！</div>
+        </div>
+      </div>
+      <button class="secondary" id="nextStepBtn">次の日へ ▶</button>
+    </div>
+    <div class="news" id="newsBox">ゼロからスタート！</div>
+    <div class="grid-2">
+      <div class="kpi">
+        <div class="sub">総資産</div>
+        <div class="val" id="totalAssets">¥0</div>
+      </div>
+      <div class="kpi">
+        <div class="pnl-line" id="laborPnlVal">¥0</div>
+        <div class="base-line" id="laborBaseText">基準：¥0</div>
+      </div>
+      <div class="kpi"><div class="sub">手元現金</div><div class="val" id="cashVal">¥0</div></div>
+      <div class="kpi"><div class="sub">銀行預金</div><div class="val" id="depositVal">¥0</div></div>
+    </div>
+  </div>
+
+  <!-- タブ1: 市場 -->
+  <section id="tab-market" class="card">
+    <div class="row" style="margin-bottom:6px;">
+      <strong style="font-size:16px;">市場（高値圏・安値圏チェック）</strong>
+      <span class="sub">タップで足種チャート表示</span>
+    </div>
+    <div id="marketList"></div>
+  </section>
+
+  <!-- タブ2: 保有 -->
+  <section id="tab-holdings" class="hidden">
+    <div class="card">
+      <div class="summary-banner">
+        <div class="row">
+          <strong style="font-size:16px;">ポジションサマリ</strong>
+          <span class="lead" id="holdingsSummary">評価額 ¥0</span>
+        </div>
+        <div class="grid-3">
+          <div class="kpi">
+            <div class="sub">建玉数</div>
+            <div class="val" id="posCountVal">0件</div>
+          </div>
+          <div class="kpi">
+            <div class="sub">取得総額</div>
+            <div class="val" id="posCostVal">¥0</div>
+          </div>
+          <div class="kpi">
+            <div class="sub">評価損益</div>
+            <div class="val" id="posPnlVal">¥0</div>
+          </div>
+        </div>
+      </div>
+      <div id="fxHoldingCard" class="kpi" style="margin-bottom:10px;"></div>
+      <div id="holdingsList"></div>
+    </div>
+    <div class="card">
+      <strong style="font-size:16px;">取引履歴</strong>
+      <div class="log" id="tradeLogList" style="margin-top:8px;"></div>
+    </div>
+    <div class="card">
+      <div class="row">
+        <strong style="font-size:16px;">労働・ボーナス履歴</strong>
+        <span class="sub" id="laborTotalText">累計 ¥0</span>
+      </div>
+      <div class="log" id="laborLogList" style="margin-top:8px;"></div>
+    </div>
+  </section>
+
+  <!-- タブ3: 売買・FX別口座 -->
+  <section id="tab-trade" class="card hidden">
+    <strong style="font-size:16px;">株・インデックス売買（数量指定）</strong>
+    <div class="stack" style="margin-top:8px;">
+      <select id="tradeSymbol"></select>
+      <div class="grid-2">
+        <input type="number" id="tradeUnits" min="0.01" step="0.1" value="1" placeholder="口数/株数" />
+        <button class="secondary" id="openChartFromTradeBtn">足種チャートを見る</button>
+      </div>
+      <div class="lead" id="tradePreview">単価 ¥0 × 1 = ¥0（保有: 0）</div>
+      <div class="grid-2">
+        <button class="primary" id="buyBtn">買う（確認へ）</button>
+        <button class="secondary" id="sellBtn">売る（確認へ）</button>
+      </div>
+    </div>
+
+    <hr id="fxSectionAnchor" style="margin:14px 0; border:0; border-top:2px dashed #cbd5e1;" />
+    <strong style="font-size:16px;">FX別口座（評価損益・ロスカット100%未満）</strong>
+
+    <div class="summary-banner" style="margin-top:8px;">
+      <div class="grid-3" style="margin-top:0;">
+        <div class="kpi">
+          <div class="sub">FX口座残高</div>
+          <div class="val" id="fxBalanceVal">¥0</div>
+        </div>
+        <div class="kpi">
+          <div class="sub">評価損益</div>
+          <div class="val" id="fxUnrealizedVal">¥0</div>
+        </div>
+        <div class="kpi">
+          <div class="sub">証拠金維持率</div>
+          <div class="val" id="fxMarginRatioVal">-</div>
+        </div>
+      </div>
+      <div class="fx-transfer-row">
+        <input type="number" id="fxTransferAmt" min="1" step="10" value="100" placeholder="振替額（円）" />
+        <button class="primary" id="fxDepositBtn">FXへ入金</button>
+        <button class="secondary" id="fxWithdrawBtn">FXから出金</button>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="lead" id="fxPosInfo">建玉なし</div>
+      <div class="row">
+        <input type="number" id="fxUnits" min="0.01" step="0.1" value="1" placeholder="数量（USD）" />
+        <div class="pill" style="white-space:nowrap;padding:6px 10px;">最大25倍</div>
+      </div>
+      <div class="lead" id="fxPreview">追加後維持率: -</div>
+      <div class="row">
+        <div class="lead">現在レート: <strong id="fxTickPrice">-</strong></div>
+        <div class="sub" id="fxTickCount">0 / 20</div>
+      </div>
+      <svg id="fxChart" viewBox="0 0 320 90" style="width:100%;height:96px;background:#f8fafc;border:2px solid var(--border);border-radius:4px;">
+        <polyline id="fxLine" fill="none" stroke="#1d4ed8" stroke-width="2.5" points="" />
+      </svg>
+      <div class="grid-2">
+        <button class="secondary" id="fxTickOnceBtn">1回動かす</button>
+        <button class="secondary" id="fxAutoBtn">自動（20回）</button>
+      </div>
+      <div class="grid-2">
+        <button class="primary" id="fxLongBtn">買う / 追加買い</button>
+        <button class="secondary" id="fxCloseBtn">すべて決済</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- タブ4: 預金通帳 -->
+  <section id="tab-bank" class="card hidden">
+    <strong style="font-size:16px;">銀行預金（生活防衛資金・年2回決算）</strong>
+    <div class="grid-2" style="margin-top:8px;">
+      <input type="number" id="bankAmount" min="1" step="10" value="50" />
+      <div class="grid-2" style="margin-top:0;">
+        <button class="primary" id="depBtn">預ける</button>
+        <button class="secondary" id="wdBtn">引き出す</button>
+      </div>
+    </div>
+    <hr style="margin:14px 0; border:0; border-top:2px dashed #cbd5e1;" />
+    <strong style="font-size:16px;">預金通帳（入出金・半年利息履歴）</strong>
+    <div class="log" id="bankLogList" style="margin-top:8px;"></div>
+    <div class="mini-strip" id="accruedInterestText" style="margin-top:8px;">次回決算（2月末・8月末）までの見込み利息: ¥0.00</div>
+  </section>
+
+  <!-- タブ5: 親管理 -->
+  <section id="tab-parent" class="hidden">
+    <div class="card">
+      <div id="parentLockBox" class="stack">
+        <strong>親用管理画面（PIN: 初期値 1234）</strong>
+        <input type="password" id="pinInput" inputmode="numeric" placeholder="PINを入力" />
+        <button class="primary" id="unlockBtn">ロック解除</button>
+      </div>
+      <div id="parentPanel" class="stack hidden">
+        <div class="mini-strip" id="parentQuickStatus">日付: 2027-01-01 ／ 現金: ¥0 ／ 基準: ¥0</div>
+        <strong>時間軸の前後操作（キャッチアップ・調整用）</strong>
+        <div class="grid-2">
+          <button class="secondary" id="parentPrevBtn">◀ 1ステップ戻す</button>
+          <button class="secondary" id="parentNextBtn">1ステップ進める ▶</button>
+        </div>
+        <button class="secondary" id="resetDailyLimitBtn">今日の子ども進行枠をリセット</button>
+        <div class="sub" id="dailyStatusText">本日の子ども進行: 未実行</div>
+        <div class="sub" id="stepRangeText">ステップ: 0 / 0</div>
+        <hr style="margin:8px 0; border:0; border-top:2px dashed #cbd5e1;" />
+        <strong>お手伝い・ボーナス付与（＋付与 / −取り消し）</strong>
+        <div class="grid-2">
+          <button class="secondary" id="choreBathBtn">🛁 風呂掃除 +¥10</button>
+          <button class="secondary" id="choreBathMinusBtn">🛁 風呂掃除 -¥10</button>
+        </div>
+        <div class="grid-2">
+          <button class="secondary" id="choreTrashBtn">🗑 ゴミ出し +¥10</button>
+          <button class="secondary" id="choreTrashMinusBtn">🗑 ゴミ出し -¥10</button>
+        </div>
+        <div class="grid-2">
+          <button class="primary" id="bonusBtn">💎 ボーナス +¥350</button>
+          <button class="secondary" id="bonusMinusBtn" style="color:var(--down);">💎 ボーナス -¥350</button>
+        </div>
+        <hr style="margin:8px 0; border:0; border-top:2px dashed #cbd5e1;" />
+        <strong>キャラの顔写真設定</strong>
+        <label class="sub">写真フォルダから息子の写真を選択（保存されます）</label>
+        <input type="file" id="avatarInput" accept="image/*" />
+        <button class="secondary" id="clearAvatarBtn">写真を外してブロックキャラに戻す</button>
+        <hr style="margin:8px 0; border:0; border-top:2px dashed #cbd5e1;" />
+        <strong>セーブデータ書き出し（Koder対応）</strong>
+        <div class="grid-2">
+          <button class="secondary" id="showBackupBtn">JSONを表示</button>
+          <button class="secondary" id="copyBackupBtn">JSONをコピー</button>
+        </div>
+        <textarea id="backupBox" placeholder="「JSONを表示」を押すとセーブデータが出ます。メモアプリに貼り付けて保存できます。"></textarea>
+        <label class="sub">外部JSON読み込み</label>
+        <input type="file" id="jsonImportInput" accept=".json,application/json" />
+        <button class="secondary" id="resetBtn" style="color:var(--down);">最初からやり直す</button>
+      </div>
+    </div>
+    <div class="card">
+      <strong style="font-size:16px;">イベント履歴</strong>
+      <div class="log" id="eventLogList" style="margin-top:8px;"></div>
+    </div>
+  </section>
+
+  <!-- チャートモーダル（月足・日足・時間足） -->
+  <div id="chartModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card stack">
+      <div class="row">
+        <strong id="chartTitle" style="font-size:17px;">銘柄チャート</strong>
+        <button class="secondary" id="closeChartBtn">閉じる</button>
+      </div>
+      <div class="grid-3" style="margin-top:0;">
+        <button class="tf-btn active" data-tf="monthly">月足（長期）</button>
+        <button class="tf-btn" data-tf="daily">日足（中期）</button>
+        <button class="tf-btn" data-tf="hourly">時間足（短期）</button>
+      </div>
+      <div class="sub" id="chartStats">高値: ¥0 / 安値: ¥0 / 位置: -</div>
+      <svg id="detailChart" viewBox="0 0 360 150" style="width:100%;height:156px;background:#f8fafc;border:2px solid var(--border);border-radius:4px;">
+        <line x1="8" y1="18" x2="352" y2="18" stroke="#cbd5e1" stroke-dasharray="4 4" />
+        <line x1="8" y1="132" x2="352" y2="132" stroke="#cbd5e1" stroke-dasharray="4 4" />
+        <polyline id="detailLine" fill="none" stroke="#1e3a8a" stroke-width="3" points="" />
+      </svg>
+      <button class="primary" id="goTradeFromChartBtn">この銘柄を売買画面で選ぶ</button>
+    </div>
+  </div>
+
+  <!-- 確認モーダル（はい・いいえ） -->
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card stack">
+      <strong id="confirmTitle" style="font-size:17px;">実行の確認</strong>
+      <div id="confirmBody" class="kpi" style="line-height:1.6;font-size:14px;"></div>
+      <div class="grid-2">
+        <button class="primary" id="confirmYesBtn">はい（実行する）</button>
+        <button class="secondary" id="confirmNoBtn">いいえ（やめる）</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="tabs">
+    <button class="active" data-tab="market">🧱 市場</button>
+    <button data-tab="holdings">🎒 保有</button>
+    <button data-tab="trade">⚔️ 売買</button>
+    <button data-tab="bank">🏦 預金</button>
+    <button data-tab="parent">🔑 親</button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = "kids_finance_sim_v7";
+    const AVATAR_KEY = "kids_finance_sim_avatar_v1";
+    const PIN = "1234";
+    const FX_MAX_TICKS = 20;
+    const INITIAL_LABOR_BASE = 0;
+    const LOSS_CUT_RATIO = 100;
+    const MAX_LEVERAGE_CAP = 25;
+    const ANNUAL_DEPOSIT_RATE = 0.005;
+
+    const ASSETS = [
+      { id: "USDJPY", name: "ドル円（FX基準）", kind: "為替" },
+      { id: "N225", name: "日経225", kind: "指数" },
+      { id: "SP500_JPY", name: "S&P500(円)", kind: "指数" },
+      { id: "ACWI", name: "オルカン(近似)", kind: "指数" },
+      { id: "NVDA_JPY", name: "NVIDIA(円)", kind: "米国株" },
+      { id: "6594", name: "ニデック", kind: "日本株" },
+      { id: "7974", name: "任天堂", kind: "日本株" },
+      { id: "6752", name: "パナソニック", kind: "日本株" },
+      { id: "7270", name: "SUBARU", kind: "日本株" },
+      { id: "9983", name: "ファーストリテイリング", kind: "日本株" },
+      { id: "9984", name: "ソフトバンクG", kind: "日本株" },
+      { id: "9501", name: "東京電力HD", kind: "日本株" },
+      { id: "AAPL_JPY", name: "Apple(円)", kind: "米国株" },
+      { id: "AMZN_JPY", name: "Amazon(円)", kind: "米国株" },
+      { id: "MSFT_JPY", name: "Microsoft(円)", kind: "米国株" },
+      { id: "KO_JPY", name: "Coca-Cola(円)", kind: "米国株" }
+    ];
+    const TRADEABLE_ASSETS = ASSETS.filter(a => a.id !== "USDJPY");
+
+    function clipNews20(text) {
+      const s = String(text || "").trim();
+      return s.length > 20 ? `${s.slice(0, 19)}…` : s;
+    }
+
+    function getTodayJST() {
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit"
+      }).formatToParts(new Date());
+      const y = parts.find(p => p.type === "year")?.value || "1970";
+      const m = parts.find(p => p.type === "month")?.value || "01";
+      const d = parts.find(p => p.type === "day")?.value || "01";
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDisplayDate(stepIdx) {
+      const start = new Date(Date.UTC(2027, 0, 1));
+      const d = new Date(start.getTime() + Math.max(0, stepIdx) * 86400000);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function isInterestSettlementDay(dateStr) {
+      const [, m, d] = String(dateStr).split("-").map(Number);
+      return (m === 2 && d === 28) || (m === 8 && d === 31);
+    }
+
+    function createFallbackMarket() {
+      const events = {
+        "2000-03-10": "ITバブル崩壊！ネット株揺れる",
+        "2004-06-01": "DS・スマホ競争が激化",
+        "2008-09-15": "リーマンショックで世界大暴落",
+        "2011-03-11": "東日本大震災。工場株に注目",
+        "2013-04-01": "円安加速！輸出株に追い風",
+        "2020-03-16": "コロナショック！一時急落",
+        "2024-07-01": "円安と日本株が高値圏"
+      };
+      const base = {
+        USDJPY: 105, N225: 19000, SP500_JPY: 150000, ACWI: 100,
+        NVDA_JPY: 250, "6594": 2200,
+        "7974": 2000, "6752": 2500, "7270": 800, "9983": 1200, "9984": 3000, "9501": 2500,
+        AAPL_JPY: 300, AMZN_JPY: 400, MSFT_JPY: 4500, KO_JPY: 2500
+      };
+      const drifts = {
+        USDJPY: 0.0011, N225: 0.0016, SP500_JPY: 0.0028, ACWI: 0.0025,
+        NVDA_JPY: 0.0085, "6594": 0.0015,
+        "7974": 0.0022, "6752": 0.0005, "7270": 0.0018, "9983": 0.0032, "9984": 0.0024, "9501": -0.0012,
+        AAPL_JPY: 0.0045, AMZN_JPY: 0.0042, MSFT_JPY: 0.0028, KO_JPY: 0.0012
+      };
+      const prices = [];
+      let cur = { ...base };
+      const start = new Date("2000-01-04");
+      const totalSteps = 705;
+      for (let i = 0; i < totalSteps; i++) {
+        const d = new Date(start.getTime() + i * 14 * 86400000);
+        const dateStr = d.toISOString().slice(0, 10);
+        if (i > 0) {
+          const shock = (i === 225) ? -0.18 : (i === 520) ? -0.12 : 0;
+          for (const k of Object.keys(cur)) {
+            let wave = Math.sin(i * 0.28 + k.length) * 0.018 + shock * 0.5;
+            if (k === "NVDA_JPY") wave = Math.sin(i * 0.16) * 0.055 + (i % 45 === 0 ? -0.22 : 0);
+            if (k === "6594") {
+              const coaster = Math.sin(i * 0.12) * 0.075;
+              const scandal = (i === 310 || i === 590) ? -0.34 : (i === 315 || i === 595 ? 0.16 : 0);
+              wave = coaster + scandal;
+            }
+            cur[k] = Math.max(20, +(cur[k] * (1 + drifts[k] + wave)).toFixed(2));
+          }
+        }
+        prices.push({ date: dateStr, ...cur });
+      }
+      return { events, prices };
+    }
+
+    let market = createFallbackMarket();
+    let state = loadState();
+    let lastTriggeredEvent = "";
+    let fxTicks = [];
+    let fxTickStep = 0;
+    let fxTimer = null;
+    let activeChartAssetId = "N225";
+    let activeTimeframe = "monthly";
+    let pendingConfirmAction = null;
+
+    function defaultState() {
+      return {
+        idx: 0, lastChildStepDate: "", cash: 0, deposit: 0,
+        accruedInterest: 0,
+        laborBase: INITIAL_LABOR_BASE,
+        positions: {}, avgCosts: {},
+        fxAccount: { balance: 0, position: null },
+        tradeLogs: [], bankLogs: [], laborLogs: [],
+        eventLogs: [{ date: "2027-01-01", text: "ゼロからスタートしました。", amountText: "" }]
+      };
+    }
+
+    function normalizeFxAccount(raw) {
+      const acc = raw && typeof raw === "object" ? raw : {};
+      const balance = Math.max(0, Number(acc.balance || 0));
+      const p = acc.position;
+      if (!p || Number(p.units || 0) <= 0) return { balance, position: null };
+      return { balance, position: { units: Number(p.units), entry: Number(p.entry || 105) } };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        const maxIdx = market.prices.length - 1;
+        const safeIdx = Number.isFinite(Number(parsed.idx))
+          ? Math.max(0, Math.min(maxIdx, Number(parsed.idx)))
+          : 0;
+        const laborBase = Number.isFinite(Number(parsed.laborBase))
+          ? Math.max(0, Number(parsed.laborBase))
+          : INITIAL_LABOR_BASE;
+        const accruedInterest = Number.isFinite(Number(parsed.accruedInterest))
+          ? Math.max(0, Number(parsed.accruedInterest))
+          : 0;
+        return {
+          ...defaultState(), ...parsed,
+          idx: safeIdx, laborBase, accruedInterest,
+          positions: parsed.positions || {}, avgCosts: parsed.avgCosts || {},
+          fxAccount: normalizeFxAccount(parsed.fxAccount),
+          tradeLogs: Array.isArray(parsed.tradeLogs) ? parsed.tradeLogs : [],
+          bankLogs: Array.isArray(parsed.bankLogs) ? parsed.bankLogs : [],
+          laborLogs: Array.isArray(parsed.laborLogs) ? parsed.laborLogs : [],
+          eventLogs: Array.isArray(parsed.eventLogs) ? parsed.eventLogs : []
+        };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+    function pushLog(type, text, amountText = "") {
+      const date = formatDisplayDate(state.idx);
+      const item = { date, text, amountText };
+      if (type === "trade") state.tradeLogs.unshift(item);
+      if (type === "bank") state.bankLogs.unshift(item);
+      if (type === "labor") state.laborLogs.unshift(item);
+      if (type === "event") state.eventLogs.unshift(item);
+      state.tradeLogs = state.tradeLogs.slice(0, 100);
+      state.bankLogs = state.bankLogs.slice(0, 100);
+      state.laborLogs = state.laborLogs.slice(0, 100);
+      state.eventLogs = state.eventLogs.slice(0, 100);
+      saveState();
+    }
+
+    function applyAvatarImage() {
+      const img = document.getElementById("avatarImg");
+      const svg = document.getElementById("blockChar");
+      const saved = localStorage.getItem(AVATAR_KEY);
+      if (saved) {
+        svg.style.display = "none"; img.src = saved; img.style.display = "block";
+      } else {
+        img.style.display = "none"; img.removeAttribute("src"); svg.style.display = "block";
+      }
+    }
+
+    function unitPriceAt(idx, id) {
+      const row = market.prices[idx] || market.prices[0];
+      const raw = Number(row[id] || 100);
+      if (id === "USDJPY") return Math.max(50, +raw.toFixed(2));
+      if (id === "N225") return Math.max(1, +(raw / 100).toFixed(2));
+      if (id === "SP500_JPY") return Math.max(1, +(raw / 1000).toFixed(2));
+      return Math.max(1, +(raw / 10).toFixed(2));
+    }
+    function unitPrice(id) { return unitPriceAt(state.idx, id); }
+    function getCurrentFxPrice() { return fxTicks.length ? fxTicks[fxTicks.length - 1] : Number(market.prices[state.idx].USDJPY); }
+
+    function calcFxMetrics(extraUnits = 0) {
+      const acc = normalizeFxAccount(state.fxAccount);
+      const curFx = getCurrentFxPrice();
+      const pos = acc.position;
+      const units = (pos ? pos.units : 0) + extraUnits;
+      const unrealized = pos ? pos.units * (curFx - pos.entry) : 0;
+      const equity = acc.balance + unrealized;
+      const notional = units * curFx;
+      const effLeverage = equity > 0 ? notional / equity : (notional > 0 ? Infinity : 0);
+      const requiredMargin = notional / MAX_LEVERAGE_CAP;
+      const ratio = requiredMargin > 0 ? (equity / requiredMargin) * 100 : null;
+      const currentRatio = (pos && (pos.units * curFx) / MAX_LEVERAGE_CAP > 0)
+        ? (equity / ((pos.units * curFx) / MAX_LEVERAGE_CAP)) * 100
+        : null;
+      return {
+        balance: acc.balance, unrealized, equity, notional,
+        effLeverage, requiredMargin, ratio, currentRatio, pos, units
+      };
+    }
+
+    function checkLossCut() {
+      const m = calcFxMetrics();
+      if (!m.pos || m.currentRatio === null) return false;
+      if (m.currentRatio < LOSS_CUT_RATIO) {
+        const realizedPnl = Math.max(-state.fxAccount.balance, m.unrealized);
+        state.fxAccount.balance = Math.max(0, +(state.fxAccount.balance + m.unrealized).toFixed(2));
+        const units = m.pos.units;
+        state.fxAccount.position = null;
+        saveState();
+        pushLog("trade", `【ロスカット】ドル円 ${units.toFixed(2)} USD（維持率 ${m.currentRatio.toFixed(1)}%）`, `${realizedPnl >= 0 ? "+" : ""}¥${realizedPnl.toFixed(1)}`);
+        pushLog("event", `FXロスカット発動！維持率100%未満（${m.currentRatio.toFixed(1)}%）で強制決済`);
+        const newsEl = document.getElementById("newsBox");
+        newsEl.textContent = clipNews20(`🚨ロスカット${m.currentRatio.toFixed(0)}%`);
+        newsEl.className = "news alert";
+        return true;
+      }
+      return false;
+    }
+
+    function getRangeInfo(id, windowSize = 60) {
+      const end = state.idx;
+      const start = Math.max(0, end - windowSize);
+      const series = [];
+      for (let i = start; i <= end; i++) {
+        series.push(i === end && id === "USDJPY" ? getCurrentFxPrice() : unitPriceAt(i, id));
+      }
+      const min = Math.min(...series), max = Math.max(...series), cur = series[series.length - 1];
+      const pctPos = max > min ? ((cur - min) / (max - min)) * 100 : 50;
+      let label = "中立圏", cls = "zone-mid";
+      if (pctPos >= 75) { label = "高値圏"; cls = "zone-high"; }
+      else if (pctPos <= 25) { label = "安値圏"; cls = "zone-low"; }
+      return { series, min, max, cur, pctPos, label, cls };
+    }
+
+    function buildSparklineSvg(series) {
+      if (!series.length) return "";
+      const w = 86, h = 28, pad = 2;
+      const min = Math.min(...series), max = Math.max(...series);
+      const span = Math.max(0.01, max - min);
+      const pts = series.map((v, i) => {
+        const x = series.length === 1 ? w / 2 : (i / (series.length - 1)) * (w - pad * 2) + pad;
+        const y = h - pad - ((v - min) / span) * (h - pad * 2);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(" ");
+      const color = series[series.length - 1] >= series[0] ? "#0f766e" : "#b91c1c";
+      return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:3px;"><polyline fill="none" stroke="${color}" stroke-width="2" points="${pts}" /></svg>`;
+    }
+
+    function buildDetailSeries(id, tf) {
+      const cur = id === "USDJPY" ? getCurrentFxPrice() : unitPrice(id);
+      if (tf === "monthly") {
+        const start = Math.max(0, state.idx - 80);
+        const arr = [];
+        for (let i = start; i <= state.idx; i++) arr.push(unitPriceAt(i, id));
+        arr[arr.length - 1] = cur;
+        return arr;
+      }
+      if (tf === "daily") {
+        const start = Math.max(0, state.idx - 20);
+        const arr = [];
+        for (let i = start; i <= state.idx; i++) {
+          const base = unitPriceAt(i, id);
+          for (let s = 0; s < 3; s++) {
+            const jitter = (s === 2 && i === state.idx) ? 0 : Math.sin(i * 1.7 + s) * 0.012;
+            arr.push(+(base * (1 + jitter)).toFixed(2));
+          }
+        }
+        arr[arr.length - 1] = cur;
+        return arr;
+      }
+      const seed = (state.idx + 1) * 13 + id.length * 7;
+      const arr = [];
+      for (let i = 0; i < 24; i++) {
+        const wave = Math.sin(seed + i * 0.55) * 0.018 + Math.cos(i * 0.9) * 0.008;
+        arr.push(+(cur * (1 + wave)).toFixed(2));
+      }
+      arr[arr.length - 1] = cur;
+      return arr;
+    }
+
+    function openChartModal(id) {
+      activeChartAssetId = id;
+      const asset = ASSETS.find(a => a.id === id) || ASSETS[0];
+      document.getElementById("chartTitle").textContent = `${asset.name}（${asset.kind}）チャート`;
+      document.getElementById("goTradeFromChartBtn").textContent =
+        id === "USDJPY" ? "FX売買画面へ進む" : "この銘柄を売買画面で選ぶ";
+      renderDetailChart();
+      document.getElementById("chartModal").classList.remove("hidden");
+    }
+
+    function renderDetailChart() {
+      const arr = buildDetailSeries(activeChartAssetId, activeTimeframe);
+      const min = Math.min(...arr), max = Math.max(...arr), cur = arr[arr.length - 1];
+      const range = getRangeInfo(activeChartAssetId, 60);
+      document.getElementById("chartStats").textContent =
+        `期間高値: ¥${max.toFixed(2)} / 期間安値: ¥${min.toFixed(2)} / 現在: ¥${cur.toFixed(2)}（60本基準: ${range.label} ${Math.round(range.pctPos)}%）`;
+      const line = document.getElementById("detailLine");
+      const w = 360, h = 150, padX = 10, padY = 18;
+      const span = Math.max(0.01, max - min);
+      const pts = arr.map((v, i) => {
+        const x = arr.length === 1 ? w / 2 : (i / (arr.length - 1)) * (w - padX * 2) + padX;
+        const y = h - padY - ((v - min) / span) * (h - padY * 2);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(" ");
+      line.setAttribute("points", pts);
+      document.querySelectorAll(".tf-btn").forEach(b => b.classList.toggle("active", b.dataset.tf === activeTimeframe));
+    }
+
+    function openConfirmModal(title, htmlLines, onYes) {
+      pendingConfirmAction = onYes;
+      document.getElementById("confirmTitle").textContent = title;
+      document.getElementById("confirmBody").innerHTML = htmlLines.join("<br>");
+      document.getElementById("confirmModal").classList.remove("hidden");
+    }
+
+    function closeConfirmModal() {
+      pendingConfirmAction = null;
+      document.getElementById("confirmModal").classList.add("hidden");
+    }
+
+    function stopFxAuto() {
+      if (fxTimer) { clearInterval(fxTimer); fxTimer = null; }
+      const btn = document.getElementById("fxAutoBtn");
+      if (btn) btn.textContent = "自動（20回）";
+    }
+
+    function resetFxTicksForCurrentDay() {
+      stopFxAuto();
+      fxTicks = [Number(market.prices[state.idx].USDJPY)];
+      fxTickStep = 0;
+      renderFxChart();
+    }
+
+    function renderFxChart() {
+      const line = document.getElementById("fxLine");
+      const priceEl = document.getElementById("fxTickPrice");
+      const countEl = document.getElementById("fxTickCount");
+      const curFx = getCurrentFxPrice();
+      if (priceEl) priceEl.textContent = `¥${curFx.toFixed(2)}`;
+      if (countEl) countEl.textContent = `${fxTickStep} / ${FX_MAX_TICKS}`;
+      if (!line || !fxTicks.length) return;
+      const w = 320, h = 90, pad = 10;
+      const min = Math.min(...fxTicks), max = Math.max(...fxTicks);
+      const span = Math.max(0.2, max - min);
+      const pts = fxTicks.map((v, i) => {
+        const x = fxTicks.length === 1 ? w / 2 : (i / (fxTicks.length - 1)) * (w - pad * 2) + pad;
+        const y = h - pad - ((v - min) / span) * (h - pad * 2);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(" ");
+      line.setAttribute("points", pts);
+    }
+
+    function stepFxTick() {
+      if (fxTickStep >= FX_MAX_TICKS) { stopFxAuto(); return; }
+      const baseFx = Number(market.prices[state.idx].USDJPY);
+      const last = getCurrentFxPrice();
+      const next = Math.max(50, +(last + (baseFx - last) * 0.15 + (Math.random() - 0.5) * 0.85).toFixed(2));
+      fxTicks.push(next);
+      if (fxTicks.length > 35) fxTicks.shift();
+      fxTickStep += 1;
+      const cut = checkLossCut();
+      if (cut) stopFxAuto();
+      render();
+    }
+
+    function calcStockValue() {
+      return Object.entries(state.positions).reduce((sum, [id, qty]) => qty > 0 ? sum + qty * unitPrice(id) : sum, 0);
+    }
+
+    function calcTotalAssets() {
+      const fx = calcFxMetrics();
+      return state.cash + state.deposit + calcStockValue() + Math.max(0, fx.equity);
+    }
+
+    function hasSteppedToday() { return state.lastChildStepDate === getTodayJST(); }
+
+    function updateAvatarMood(total) {
+      const box = document.getElementById("avatarBox");
+      const mouth = document.getElementById("charMouth");
+      const cheekL = document.getElementById("charCheekL");
+      const cheekR = document.getElementById("charCheekR");
+      const mood = document.getElementById("charMoodText");
+      if (!box || !mood) return;
+      const base = Math.max(100, state.laborBase);
+      if (total >= base * 1.15) {
+        box.style.background = "#fef08a"; box.style.borderColor = "#ca8a04";
+        if (mouth) { mouth.setAttribute("x", "5"); mouth.setAttribute("y", "10"); mouth.setAttribute("width", "6"); mouth.setAttribute("height", "2"); }
+        if (cheekL && cheekR) { cheekL.setAttribute("opacity", "1"); cheekR.setAttribute("opacity", "1"); }
+        mood.textContent = "絶好調！ダイヤ級";
+      } else if (state.laborBase > 0 && total < state.laborBase * 0.85) {
+        box.style.background = "#fecaca"; box.style.borderColor = "#b91c1c";
+        if (mouth) { mouth.setAttribute("x", "6"); mouth.setAttribute("y", "12"); mouth.setAttribute("width", "4"); mouth.setAttribute("height", "1"); }
+        if (cheekL && cheekR) { cheekL.setAttribute("opacity", "0"); cheekR.setAttribute("opacity", "0"); }
+        mood.textContent = "ピンチ！分散も大事";
+      } else {
+        box.style.background = "#dbeafe"; box.style.borderColor = "#2b352f";
+        if (mouth) { mouth.setAttribute("x", "6"); mouth.setAttribute("y", "11"); mouth.setAttribute("width", "4"); mouth.setAttribute("height", "1"); }
+        if (cheekL && cheekR) { cheekL.setAttribute("opacity", "0"); cheekR.setAttribute("opacity", "0"); }
+        mood.textContent = state.laborBase === 0 ? "ゼロからスタート！" : "コツコツいこう！";
+      }
+    }
+
+    function refreshSummaryHeader() {
+      const total = calcTotalAssets();
+      const laborPnl = total - state.laborBase;
+      const sign = laborPnl >= 0 ? "+" : "";
+      updateAvatarMood(total);
+      document.getElementById("totalAssets").textContent = `¥${Math.round(total).toLocaleString()}`;
+      const pnlEl = document.getElementById("laborPnlVal");
+      pnlEl.textContent = `${sign}¥${Math.round(laborPnl).toLocaleString()}`;
+      pnlEl.className = `pnl-line ${laborPnl >= 0 ? "up" : "down"}`;
+      document.getElementById("laborBaseText").textContent = `基準：¥${Math.round(state.laborBase).toLocaleString()}`;
+      document.getElementById("cashVal").textContent = `¥${Math.round(state.cash).toLocaleString()}`;
+      document.getElementById("depositVal").textContent = `¥${Math.round(state.deposit).toLocaleString()}`;
+      document.getElementById("parentQuickStatus").textContent =
+        `日付: ${formatDisplayDate(state.idx)} ／ 現金: ¥${Math.round(state.cash).toLocaleString()} ／ 基準: ¥${Math.round(state.laborBase).toLocaleString()}`;
+    }
+
+    function applyStepDelta(delta, byParent = false) {
+      const maxIdx = market.prices.length - 1;
+      const nextIdx = state.idx + delta;
+      if (delta > 0 && state.idx >= maxIdx) { alert("最終データまで到達しました！"); return false; }
+      if (delta < 0 && state.idx <= 0) { alert("これ以上は戻れません（開始日です）。"); return false; }
+      state.idx = Math.max(0, Math.min(maxIdx, nextIdx));
+
+      if (delta > 0 && state.deposit > 0) {
+        const dailyInterest = (state.deposit * ANNUAL_DEPOSIT_RATE) / 365;
+        state.accruedInterest = +((state.accruedInterest || 0) + dailyInterest).toFixed(4);
+        const dateStr = formatDisplayDate(state.idx);
+        if (isInterestSettlementDay(dateStr) && state.accruedInterest >= 0.01) {
+          const payout = +state.accruedInterest.toFixed(2);
+          state.deposit = +(state.deposit + payout).toFixed(2);
+          state.accruedInterest = 0;
+          pushLog("bank", "普通預金利息（半年決算）", `+¥${payout.toFixed(2)}`);
+        }
+      } else if (delta < 0 && (state.accruedInterest || 0) > 0) {
+        const dailyInterest = (state.deposit * ANNUAL_DEPOSIT_RATE) / 365;
+        state.accruedInterest = Math.max(0, +(state.accruedInterest - dailyInterest).toFixed(4));
+      }
+
+      if (!byParent) state.lastChildStepDate = getTodayJST();
+      saveState();
+      resetFxTicksForCurrentDay();
+      return checkLossCut() || true;
+    }
+
+    function syncNews(advanceTriggered = false) {
+      const row = market.prices[state.idx];
+      const events = market.events || {};
+      const passed = Object.keys(events).sort().filter(k => k <= row.date);
+      const latestKey = passed[passed.length - 1];
+      const newsEl = document.getElementById("newsBox");
+      if (newsEl.classList.contains("alert")) return;
+      if (!latestKey) {
+        newsEl.textContent = clipNews20("ゼロからスタート！");
+        newsEl.className = "news";
+        return;
+      }
+      newsEl.textContent = clipNews20(events[latestKey]);
+      if (advanceTriggered && latestKey !== lastTriggeredEvent) {
+        lastTriggeredEvent = latestKey;
+        newsEl.className = "news flash";
+        pushLog("event", events[latestKey]);
+      } else {
+        newsEl.className = "news";
+      }
+    }
+
+    function updateFxPreview() {
+      const addUnits = Math.max(0, Number(document.getElementById("fxUnits").value || 0));
+      const m = calcFxMetrics(addUnits);
+      const previewEl = document.getElementById("fxPreview");
+      if (addUnits <= 0 || m.equity <= 0) {
+        previewEl.textContent = "追加後維持率: -";
+        return;
+      }
+      const afterRatio = m.ratio;
+      const cls = afterRatio < 100 ? "down" : (afterRatio < 150 ? "up" : "");
+      previewEl.innerHTML = `追加後維持率: <span class="${cls}">${afterRatio.toFixed(0)}%</span>（100%未満でロスカット）`;
+    }
+
+    function renderFxSection() {
+      const m = calcFxMetrics();
+      const curFx = getCurrentFxPrice();
+      document.getElementById("fxBalanceVal").textContent = `¥${m.balance.toFixed(1)}`;
+      const unEl = document.getElementById("fxUnrealizedVal");
+      const sign = m.unrealized >= 0 ? "+" : "";
+      unEl.textContent = `${sign}¥${m.unrealized.toFixed(1)}`;
+      unEl.className = `val ${m.unrealized >= 0 ? "up" : "down"}`;
+
+      const ratioEl = document.getElementById("fxMarginRatioVal");
+      if (m.currentRatio === null) {
+        ratioEl.textContent = "-";
+        ratioEl.className = "val";
+      } else {
+        ratioEl.textContent = `${m.currentRatio.toFixed(0)}%`;
+        ratioEl.className = `val ${m.currentRatio < 120 ? "down" : "up"}`;
+      }
+
+      const fxInfo = document.getElementById("fxPosInfo");
+      const fxCard = document.getElementById("fxHoldingCard");
+      if (m.pos) {
+        const cls = m.unrealized >= 0 ? "up" : "down";
+        fxInfo.textContent = `建玉: ${m.pos.units.toFixed(2)} USD ／ 建値 ¥${m.pos.entry.toFixed(2)} → 現在 ¥${curFx.toFixed(2)}（維持率 ${m.currentRatio.toFixed(0)}%）`;
+        fxCard.innerHTML = `
+          <div class="row"><strong style="font-size:16px;">FX別口座：ドル円</strong><span class="${cls}" style="font-size:16px;">${sign}¥${m.unrealized.toFixed(2)}</span></div>
+          <div class="lead" style="margin-top:4px;">数量 ${m.pos.units.toFixed(2)} USD ／ 建値 ¥${m.pos.entry.toFixed(2)} → 現在 ¥${curFx.toFixed(2)}</div>
+          <div class="sub">口座残高 ¥${m.balance.toFixed(2)} ／ 維持率 ${m.currentRatio.toFixed(0)}%（100%未満でロスカット）</div>`;
+        return { value: Math.max(0, m.equity), cost: m.requiredMargin, pnl: m.unrealized, count: 1 };
+      }
+      fxInfo.textContent = "建玉なし";
+      fxCard.innerHTML = `<strong style="font-size:15px;">FX別口座：ドル円</strong><div class="sub">口座残高 ¥${m.balance.toFixed(2)} ／ 保有建玉なし</div>`;
+      return { value: m.balance, cost: 0, pnl: 0, count: 0 };
+    }
+
+    function renderLogs() {
+      const renderRows = (id, arr, emptyMsg) => {
+        const el = document.getElementById(id);
+        if (!arr.length) { el.innerHTML = `<div class="sub">${emptyMsg}</div>`; return; }
+        el.innerHTML = arr.map(r => `<div><span><strong>${r.date}</strong> ${r.text}</span><strong>${r.amountText || ""}</strong></div>`).join("");
+      };
+      renderRows("tradeLogList", state.tradeLogs, "まだ取引履歴はありません。");
+      renderRows("bankLogList", state.bankLogs, "まだ入出金履歴はありません。");
+      renderRows("laborLogList", state.laborLogs, "まだ労働・ボーナス履歴はありません。");
+      renderRows("eventLogList", state.eventLogs, "まだイベント履歴はありません。");
+
+      const laborSum = state.laborLogs.reduce((acc, r) => {
+        const n = Number(String(r.amountText || "").replace(/[^0-9.-]/g, ""));
+        return acc + (Number.isFinite(n) ? n : 0);
+      }, 0);
+      document.getElementById("laborTotalText").textContent = `累計 ¥${Math.round(laborSum).toLocaleString()}`;
+      document.getElementById("accruedInterestText").textContent =
+        `次回決算（2月末・8月末）までの見込み利息: ¥${(state.accruedInterest || 0).toFixed(2)}`;
+    }
+
+    function renderHoldingsTab() {
+      const fxStat = renderFxSection();
+      const entries = TRADEABLE_ASSETS.filter(a => (state.positions[a.id] || 0) > 0.0001);
+      const listEl = document.getElementById("holdingsList");
+      listEl.innerHTML = "";
+      let stockVal = 0, stockCost = 0;
+
+      if (!entries.length) {
+        listEl.innerHTML = `<div class="lead" style="padding:8px 0;">株・インデックスの保有はありません。「市場」タブから銘柄を確認してみよう。</div>`;
+      } else {
+        entries.forEach(a => {
+          const qty = state.positions[a.id], p = unitPrice(a.id), avg = state.avgCosts[a.id] || p;
+          const val = qty * p, cost = qty * avg, pnl = val - cost, pnlPct = cost > 0 ? (pnl / cost) * 100 : 0;
+          const cls = pnl >= 0 ? "up" : "down", sign = pnl >= 0 ? "+" : "";
+          stockVal += val; stockCost += cost;
+          const div = document.createElement("div");
+          div.className = "asset-item";
+          div.innerHTML = `
+            <div>
+              <div style="font-size:16px;"><strong>${a.name}</strong> <span class="pill">${a.kind}</span></div>
+              <div class="lead">数量 ${qty.toFixed(2)} ／ 取得単価 ¥${avg.toFixed(2)} → 現在 ¥${p.toFixed(2)}</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:16px;"><strong>¥${val.toFixed(1)}</strong></div>
+              <div class="${cls}" style="font-size:15px;">${sign}¥${pnl.toFixed(1)} (${sign}${pnlPct.toFixed(1)}%)</div>
+            </div>`;
+          div.onclick = () => { document.getElementById("tradeSymbol").value = a.id; switchTab("trade"); updatePreview(); };
+          listEl.appendChild(div);
+        });
+      }
+
+      const totalVal = stockVal + fxStat.value;
+      const totalCost = stockCost + fxStat.cost;
+      const totalPnl = (stockVal - stockCost) + fxStat.pnl;
+      const sign = totalPnl >= 0 ? "+" : "";
+      document.getElementById("holdingsSummary").textContent = `評価額 ¥${totalVal.toFixed(1)}`;
+      document.getElementById("posCountVal").textContent = `${entries.length + fxStat.count}件`;
+      document.getElementById("posCostVal").textContent = `¥${Math.round(totalCost).toLocaleString()}`;
+      const posPnlEl = document.getElementById("posPnlVal");
+      posPnlEl.textContent = `${sign}¥${totalPnl.toFixed(1)}`;
+      posPnlEl.className = `val ${totalPnl >= 0 ? "up" : "down"}`;
+    }
+
+    function render(advanceTriggered = false) {
+      const maxIdx = market.prices.length - 1;
+      state.idx = Math.max(0, Math.min(maxIdx, Number(state.idx) || 0));
+      document.getElementById("currentDate").textContent = formatDisplayDate(state.idx);
+      syncNews(advanceTriggered);
+
+      const steppedToday = hasSteppedToday();
+      const nextBtn = document.getElementById("nextStepBtn");
+      nextBtn.disabled = steppedToday || state.idx >= maxIdx;
+      nextBtn.textContent = steppedToday ? "完了 ✓" : "次の日へ ▶";
+
+      document.getElementById("dailyStatusText").textContent = steppedToday
+        ? `本日の子ども進行: 完了（${state.lastChildStepDate}）`
+        : `本日の子ども進行: 未実行（${getTodayJST()}）`;
+      document.getElementById("stepRangeText").textContent = `ステップ: ${state.idx} / ${maxIdx}`;
+      document.getElementById("parentPrevBtn").disabled = state.idx <= 0;
+      document.getElementById("parentNextBtn").disabled = state.idx >= maxIdx;
+
+      refreshSummaryHeader();
+
+      const listEl = document.getElementById("marketList");
+      listEl.innerHTML = "";
+      ASSETS.forEach(a => {
+        const info = getRangeInfo(a.id, 60);
+        const qty = state.positions[a.id] || 0;
+        const qtyText = a.id === "USDJPY" ? "FX基準" : `保有 ${qty.toFixed(2)}`;
+        const div = document.createElement("div");
+        div.className = "asset-item";
+        div.innerHTML = `
+          <div>
+            <div style="font-size:16px;"><strong>${a.name}</strong> <span class="pill ${info.cls}">${info.label} ${Math.round(info.pctPos)}%</span></div>
+            <div class="lead">現在 ¥${info.cur.toFixed(2)} ／ ${qtyText}</div>
+          </div>
+          <div style="text-align:right;">
+            ${buildSparklineSvg(info.series)}
+            <div class="sub">安値¥${info.min.toFixed(0)}〜高値¥${info.max.toFixed(0)}</div>
+          </div>`;
+        div.onclick = () => openChartModal(a.id);
+        listEl.appendChild(div);
+      });
+
+      renderHoldingsTab();
+      renderFxChart();
+      renderLogs();
+      updatePreview();
+      updateFxPreview();
+    }
+
+    function updatePreview() {
+      const id = document.getElementById("tradeSymbol").value;
+      const units = Math.max(0, Number(document.getElementById("tradeUnits").value || 0));
+      const p = unitPrice(id), qty = state.positions[id] || 0;
+      document.getElementById("tradePreview").textContent = `単価 ¥${p.toFixed(2)} × ${units} = ¥${(p * units).toFixed(1)}（保有: ${qty.toFixed(2)}）`;
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll("section").forEach(s => s.classList.add("hidden"));
+      document.getElementById(`tab-${name}`).classList.remove("hidden");
+      document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    const sel = document.getElementById("tradeSymbol");
+    TRADEABLE_ASSETS.forEach(a => {
+      const opt = document.createElement("option");
+      opt.value = a.id; opt.textContent = `${a.name}（${a.kind}）`;
+      sel.appendChild(opt);
+    });
+    document.querySelectorAll(".tabs button").forEach(b => { b.onclick = () => switchTab(b.dataset.tab); });
+
+    document.querySelectorAll(".tf-btn").forEach(btn => {
+      btn.onclick = () => { activeTimeframe = btn.dataset.tf; renderDetailChart(); };
+    });
+    document.getElementById("closeChartBtn").onclick = () => document.getElementById("chartModal").classList.add("hidden");
+    document.getElementById("goTradeFromChartBtn").onclick = () => {
+      document.getElementById("chartModal").classList.add("hidden");
+      switchTab("trade");
+      if (activeChartAssetId === "USDJPY") {
+        document.getElementById("fxSectionAnchor").scrollIntoView({ behavior: "smooth" });
+      } else {
+        sel.value = activeChartAssetId;
+        updatePreview();
+      }
+    };
+    document.getElementById("openChartFromTradeBtn").onclick = () => openChartModal(sel.value);
+
+    document.getElementById("confirmNoBtn").onclick = closeConfirmModal;
+    document.getElementById("confirmYesBtn").onclick = () => {
+      const fn = pendingConfirmAction;
+      closeConfirmModal();
+      if (fn) fn();
+    };
+
+    document.getElementById("avatarInput").onchange = (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const size = 320;
+          canvas.width = size; canvas.height = size;
+          const ctx = canvas.getContext("2d");
+          const scale = Math.max(size / img.width, size / img.height);
+          const w = img.width * scale, h = img.height * scale;
+          ctx.drawImage(img, (size - w) / 2, Math.min(0, (size - h) * 0.25), w, h);
+          localStorage.setItem(AVATAR_KEY, canvas.toDataURL("image/jpeg", 0.82));
+          applyAvatarImage(); render();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    document.getElementById("clearAvatarBtn").onclick = () => {
+      localStorage.removeItem(AVATAR_KEY);
+      document.getElementById("avatarInput").value = "";
+      applyAvatarImage(); render();
+    };
+
+    document.getElementById("nextStepBtn").onclick = () => {
+      if (hasSteppedToday()) { alert("今日はもう1回進めています。戻す・調整したいときは親管理画面を使ってください。"); return; }
+      if (applyStepDelta(1, false)) render(true);
+    };
+    document.getElementById("parentPrevBtn").onclick = () => { if (applyStepDelta(-1, true)) render(false); };
+    document.getElementById("parentNextBtn").onclick = () => { if (applyStepDelta(1, true)) render(true); };
+    document.getElementById("resetDailyLimitBtn").onclick = () => {
+      state.lastChildStepDate = ""; saveState(); render(false);
+    };
+
+    document.getElementById("tradeSymbol").onchange = updatePreview;
+    document.getElementById("tradeUnits").oninput = updatePreview;
+    document.getElementById("fxUnits").oninput = updateFxPreview;
+
+    document.getElementById("buyBtn").onclick = () => {
+      const id = sel.value, units = Number(document.getElementById("tradeUnits").value || 0), p = unitPrice(id), cost = p * units;
+      if (units <= 0 || cost > state.cash) return alert("現金が足りません");
+      const name = ASSETS.find(a => a.id === id)?.name || id;
+      openConfirmModal("買い注文の確認", [
+        `銘柄: <strong>${name}</strong>`,
+        `数量: <strong>${units}</strong> ／ 単価: ¥${p.toFixed(2)}`,
+        `支払金額: <strong>¥${cost.toFixed(1)}</strong>`,
+        `実行後現金: ¥${(state.cash - cost).toFixed(1)}`
+      ], () => {
+        const prevQty = state.positions[id] || 0, prevAvg = state.avgCosts[id] || p, nextQty = prevQty + units;
+        state.avgCosts[id] = nextQty > 0 ? (prevQty * prevAvg + cost) / nextQty : p;
+        state.positions[id] = nextQty; state.cash -= cost;
+        pushLog("trade", `${name} 買い ${units}`, `-¥${cost.toFixed(1)}`); render();
+      });
+    };
+
+    document.getElementById("sellBtn").onclick = () => {
+      const id = sel.value, units = Number(document.getElementById("tradeUnits").value || 0), qty = state.positions[id] || 0;
+      if (units <= 0 || units > qty) return alert("保有数が足りません");
+      const p = unitPrice(id), gain = p * units, name = ASSETS.find(a => a.id === id)?.name || id;
+      openConfirmModal("売り注文の確認", [
+        `銘柄: <strong>${name}</strong>`,
+        `数量: <strong>${units}</strong> ／ 単価: ¥${p.toFixed(2)}`,
+        `受取金額: <strong>¥${gain.toFixed(1)}</strong>`,
+        `実行後現金: ¥${(state.cash + gain).toFixed(1)}`
+      ], () => {
+        const nextQty = qty - units;
+        state.positions[id] = nextQty;
+        if (nextQty <= 0.0001) { delete state.positions[id]; delete state.avgCosts[id]; }
+        state.cash += gain;
+        pushLog("trade", `${name} 売り ${units}`, `+¥${gain.toFixed(1)}`); render();
+      });
+    };
+
+    document.getElementById("fxDepositBtn").onclick = () => {
+      const amt = Number(document.getElementById("fxTransferAmt").value || 0);
+      if (amt <= 0 || amt > state.cash) return alert("手元現金が足りません");
+      openConfirmModal("FX口座へ入金", [
+        `手元現金 → FX別口座: <strong>+¥${amt.toFixed(1)}</strong>`,
+        `入金後FX口座残高: ¥${(state.fxAccount.balance + amt).toFixed(1)}`
+      ], () => {
+        state.cash -= amt;
+        state.fxAccount.balance = +(state.fxAccount.balance + amt).toFixed(2);
+        pushLog("trade", "FX口座へ入金", `+¥${amt.toFixed(1)}`); render();
+      });
+    };
+
+    document.getElementById("fxWithdrawBtn").onclick = () => {
+      const amt = Number(document.getElementById("fxTransferAmt").value || 0);
+      const m = calcFxMetrics();
+      const freeMargin = Math.max(0, m.equity - m.requiredMargin);
+      if (amt <= 0) return alert("金額を0より大きくしてください");
+      if (amt > state.fxAccount.balance || amt > freeMargin) {
+        return alert(`出金可能額を超えています（余剰証拠金目安: ¥${freeMargin.toFixed(1)}）`);
+      }
+      openConfirmModal("FX口座から出金", [
+        `FX別口座 → 手元現金: <strong>-¥${amt.toFixed(1)}</strong>`,
+        `出金後FX口座残高: ¥${(state.fxAccount.balance - amt).toFixed(1)}`
+      ], () => {
+        state.fxAccount.balance = +(state.fxAccount.balance - amt).toFixed(2);
+        state.cash += amt;
+        pushLog("trade", "FX口座から出金", `-¥${amt.toFixed(1)}`); render();
+      });
+    };
+
+    document.getElementById("fxTickOnceBtn").onclick = stepFxTick;
+    document.getElementById("fxAutoBtn").onclick = () => {
+      if (fxTimer) { stopFxAuto(); return; }
+      if (fxTickStep >= FX_MAX_TICKS) resetFxTicksForCurrentDay();
+      document.getElementById("fxAutoBtn").textContent = "ストップ";
+      fxTimer = setInterval(() => { stepFxTick(); if (fxTickStep >= FX_MAX_TICKS) stopFxAuto(); }, 900);
+    };
+
+    document.getElementById("fxLongBtn").onclick = () => {
+      const addUnits = Number(document.getElementById("fxUnits").value || 0);
+      const curFx = getCurrentFxPrice();
+      if (addUnits <= 0) return alert("数量（USD）を0より大きくしてください");
+      const m = calcFxMetrics(addUnits);
+      if (m.equity <= 0) return alert("先にFX別口座へ入金してください");
+      if (m.effLeverage > MAX_LEVERAGE_CAP) {
+        return alert(`最大レバレッジ（${MAX_LEVERAGE_CAP}倍）を超えます（追加後: ${m.effLeverage.toFixed(1)}倍）`);
+      }
+      openConfirmModal("FX買い注文の確認", [
+        `通貨: <strong>ドル円</strong>`,
+        `数量: <strong>+${addUnits.toFixed(2)} USD</strong> ／ 現在レート: ¥${curFx.toFixed(2)}`,
+        `追加後維持率: <strong>${m.ratio.toFixed(0)}%</strong>`,
+        `決済目安: 維持率100%未満で自動ロスカット`
+      ], () => {
+        const prev = state.fxAccount.position;
+        if (prev) {
+          const totalUnits = prev.units + addUnits;
+          const avgEntry = (prev.entry * prev.units + curFx * addUnits) / totalUnits;
+          state.fxAccount.position = { units: totalUnits, entry: avgEntry };
+          pushLog("trade", `ドル円 追加買い +${addUnits.toFixed(2)} USD`, `維持率${m.ratio.toFixed(0)}%`);
+        } else {
+          state.fxAccount.position = { units: addUnits, entry: curFx };
+          pushLog("trade", `ドル円 買い ${addUnits.toFixed(2)} USD`, `維持率${m.ratio.toFixed(0)}%`);
+        }
+        render();
+      });
+    };
+
+    document.getElementById("fxCloseBtn").onclick = () => {
+      const m = calcFxMetrics();
+      if (!m.pos) return;
+      openConfirmModal("FX全決済の確認", [
+        `通貨: <strong>ドル円（${m.pos.units.toFixed(2)} USD）</strong>`,
+        `評価損益: <strong class="${m.unrealized >= 0 ? "up" : "down"}">${m.unrealized >= 0 ? "+" : ""}¥${m.unrealized.toFixed(2)}</strong>`,
+        `決済後FX口座残高: ¥${Math.max(0, m.equity).toFixed(2)}`
+      ], () => {
+        const pnl = m.unrealized;
+        state.fxAccount.balance = Math.max(0, +(state.fxAccount.balance + pnl).toFixed(2));
+        state.fxAccount.position = null;
+        pushLog("trade", `ドル円 決済 ${m.pos.units.toFixed(2)} USD`, `${pnl >= 0 ? "+" : ""}¥${pnl.toFixed(2)}`);
+        render();
+      });
+    };
+
+    document.getElementById("depBtn").onclick = () => {
+      const amt = Number(document.getElementById("bankAmount").value || 0);
+      if (amt <= 0 || amt > state.cash) return alert("現金が足りません");
+      openConfirmModal("預け入れの確認", [
+        `手元現金 → 銀行預金: <strong>+¥${amt.toFixed(1)}</strong>`,
+        `実行後現金: ¥${(state.cash - amt).toFixed(1)}`,
+        `実行後預金: ¥${(state.deposit + amt).toFixed(1)}`
+      ], () => {
+        state.cash -= amt; state.deposit += amt; pushLog("bank", "預け入れ", `+¥${amt}`); render();
+      });
+    };
+    document.getElementById("wdBtn").onclick = () => {
+      const amt = Number(document.getElementById("bankAmount").value || 0);
+      if (amt <= 0 || amt > state.deposit) return alert("預金が足りません");
+      openConfirmModal("引き出しの確認", [
+        `銀行預金 → 手元現金: <strong>-¥${amt.toFixed(1)}</strong>`,
+        `実行後預金: ¥${(state.deposit - amt).toFixed(1)}`,
+        `実行後現金: ¥${(state.cash + amt).toFixed(1)}`
+      ], () => {
+        state.deposit -= amt; state.cash += amt; pushLog("bank", "引き出し", `-¥${amt}`); render();
+      });
+    };
+
+    document.getElementById("unlockBtn").onclick = () => {
+      if (document.getElementById("pinInput").value === PIN) {
+        document.getElementById("parentLockBox").classList.add("hidden");
+        document.getElementById("parentPanel").classList.remove("hidden");
+      } else alert("PINが違います");
+    };
+
+    const adjustLaborCash = (amt, label) => {
+      if (amt > 0) {
+        state.cash += amt;
+        state.laborBase += amt;
+        pushLog("labor", `${label}`, `+¥${amt}`);
+      } else {
+        const cut = Math.min(state.cash, Math.abs(amt));
+        if (cut <= 0) return alert("減らせる手元現金がありません");
+        state.cash -= cut;
+        state.laborBase = Math.max(0, state.laborBase - cut);
+        pushLog("labor", `${label}`, `-¥${cut}`);
+      }
+      saveState();
+      render();
+    };
+    document.getElementById("choreBathBtn").onclick = () => adjustLaborCash(10, "風呂掃除");
+    document.getElementById("choreBathMinusBtn").onclick = () => adjustLaborCash(-10, "風呂掃除取消");
+    document.getElementById("choreTrashBtn").onclick = () => adjustLaborCash(10, "ゴミ出し");
+    document.getElementById("choreTrashMinusBtn").onclick = () => adjustLaborCash(-10, "ゴミ出し取消");
+    document.getElementById("bonusBtn").onclick = () => adjustLaborCash(350, "ボーナス");
+    document.getElementById("bonusMinusBtn").onclick = () => adjustLaborCash(-350, "ボーナス取消");
+
+    function buildBackupText() { return JSON.stringify({ savedAt: new Date().toISOString(), state }, null, 2); }
+    document.getElementById("showBackupBtn").onclick = () => { document.getElementById("backupBox").value = buildBackupText(); };
+    document.getElementById("copyBackupBtn").onclick = async () => {
+      const text = buildBackupText(), box = document.getElementById("backupBox");
+      box.value = text;
+      try { await navigator.clipboard.writeText(text); alert("セーブデータJSONをコピーしました。"); }
+      catch { box.focus(); box.select(); alert("自動コピーできなかったため、枠内を手動コピーしてください。"); }
+    };
+
+    document.getElementById("jsonImportInput").onchange = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (parsed.state && typeof parsed.state.cash === "number") {
+          state = {
+            ...defaultState(), ...parsed.state,
+            laborBase: Number.isFinite(Number(parsed.state.laborBase)) ? Number(parsed.state.laborBase) : INITIAL_LABOR_BASE,
+            accruedInterest: Number.isFinite(Number(parsed.state.accruedInterest)) ? Number(parsed.state.accruedInterest) : 0,
+            fxAccount: normalizeFxAccount(parsed.state.fxAccount)
+          };
+          saveState(); resetFxTicksForCurrentDay(); render(); return;
+        }
+        if (Array.isArray(parsed.prices) && parsed.prices.length) {
+          market = { events: parsed.events || {}, prices: parsed.prices };
+          state.idx = 0; state.lastChildStepDate = ""; lastTriggeredEvent = "";
+          resetFxTicksForCurrentDay(); render(); return;
+        }
+        throw new Error("対応していないJSON形式です");
+      } catch (err) { alert(`読み込み失敗: ${err.message}`); }
+    };
+
+    document.getElementById("resetBtn").onclick = () => {
+      if (!confirm("本当にリセットしますか？")) return;
+      state = defaultState(); lastTriggeredEvent = ""; saveState(); resetFxTicksForCurrentDay(); render();
+    };
+
+    applyAvatarImage();
+    resetFxTicksForCurrentDay();
+    render();
+  </script>
+</body>
+</html>
