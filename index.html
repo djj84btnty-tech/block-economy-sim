@@ -355,7 +355,7 @@
   <section id="tab-parent" class="hidden">
     <div class="card">
       <div id="parentLockBox" class="stack">
-        <strong>親用管理画面（PIN: 初期値 1234）</strong>
+        <strong>親用管理画面（PINロック）</strong>
         <input type="password" id="pinInput" inputmode="numeric" placeholder="PINを入力" />
         <button class="primary" id="unlockBtn">ロック解除</button>
       </div>
@@ -389,7 +389,7 @@
         <input type="file" id="avatarInput" accept="image/*" />
         <button class="secondary" id="clearAvatarBtn">写真を外してブロックキャラに戻す</button>
         <hr style="margin:8px 0; border:0; border-top:2px dashed #cbd5e1;" />
-        <strong>セーブデータ書き出し（Koder対応）</strong>
+        <strong>セーブデータ書き出し</strong>
         <div class="grid-2">
           <button class="secondary" id="showBackupBtn">JSONを表示</button>
           <button class="secondary" id="copyBackupBtn">JSONをコピー</button>
@@ -451,7 +451,7 @@
   <script>
     const STORAGE_KEY = "kids_finance_sim_v7";
     const AVATAR_KEY = "kids_finance_sim_avatar_v1";
-    const PIN = "1234";
+    const PIN = "0505";
     const FX_MAX_TICKS = 20;
     const INITIAL_LABOR_BASE = 0;
     const LOSS_CUT_RATIO = 100;
