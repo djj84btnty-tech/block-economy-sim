@@ -3,28 +3,35 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#14532d" />
   <title>ブロック経済シミュレーター</title>
-  <link rel="apple-touch-icon" sizes="180x180" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%232e7d32'/%3E%3Crect x='36' y='34' width='108' height='112' rx='14' fill='%23ffffff'/%3E%3Ctext x='90' y='114' font-size='72' font-weight='800' text-anchor='middle' fill='%231b5e20'%3E%E7%B5%8C%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" sizes="180x180" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%2314532d'/%3E%3Ccircle cx='90' cy='96' r='50' fill='%23b91c1c' stroke='%23facc15' stroke-width='6'/%3E%3Cpolygon points='90,22 98,40 118,40 102,52 108,70 90,59 72,70 78,52 62,40 82,40' fill='%23facc15'/%3E%3Ctext x='90' y='118' font-size='64' font-weight='900' text-anchor='middle' fill='%23ffffff'%3E%E7%B5%8C%3C/text%3E%3C/svg%3E" />
   <link rel="icon" href="data:," />
   <style>
     :root {
-      --bg: #e9f0e6;
-      --card: #ffffff;
-      --text: #1b221e;
+      --bg: #e7f1ec;
+      --card: #fffdf9;
+      --text: #16261d;
       --muted: #475569;
-      --accent: #2e7d32;
-      --accent-dark: #1b5e20;
+      --accent: #b91c1c;
+      --accent-dark: #14532d;
+      --gold: #ca8a04;
       --up: #0f766e;
       --down: #b91c1c;
-      --border: #2b352f;
+      --border: #14532d;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
       background:
-        linear-gradient(90deg, rgba(43,53,47,0.04) 1px, transparent 1px) 0 0 / 24px 24px,
-        linear-gradient(rgba(43,53,47,0.04) 1px, transparent 1px) 0 0 / 24px 24px,
+        radial-gradient(circle at 12% 14%, rgba(255,255,255,0.85) 0 4px, transparent 5px),
+        radial-gradient(circle at 84% 22%, rgba(254,240,138,0.65) 0 5px, transparent 6px),
+        radial-gradient(circle at 28% 72%, rgba(255,255,255,0.75) 0 4px, transparent 5px),
+        linear-gradient(90deg, rgba(20,83,45,0.04) 1px, transparent 1px) 0 0 / 24px 24px,
+        linear-gradient(rgba(185,28,28,0.04) 1px, transparent 1px) 0 0 / 24px 24px,
         var(--bg);
       color: var(--text);
       padding: 8px 10px 92px;
@@ -37,12 +44,13 @@
       padding: 9px 11px;
       margin-bottom: 10px;
       box-shadow: 0 3px 0 var(--border);
+      border-top: 4px solid var(--accent);
     }
     .card {
       background: var(--card);
       border: 2px solid var(--border);
       box-shadow: 0 4px 0 var(--border);
-      border-radius: 6px;
+      border-radius: 8px;
       padding: 13px;
       margin-bottom: 12px;
     }
@@ -50,8 +58,8 @@
     .hero-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .avatar-box {
       width: 44px; height: 44px; flex: 0 0 44px;
-      border: 2px solid var(--border); border-radius: 6px;
-      background: #dbeafe; display: grid; place-items: center;
+      border: 2px solid var(--gold); border-radius: 8px;
+      background: #dcfce7; display: grid; place-items: center;
       overflow: hidden;
     }
     .avatar-box img {
@@ -59,22 +67,23 @@
       object-fit: cover; object-position: 50% 22%;
     }
     .date-badge { font-size: 16px; font-weight: 800; letter-spacing: 0.01em; line-height: 1.2; }
+    .date-badge::before { content: "🎄 "; }
     .sub { font-size: 13px; color: var(--muted); font-weight: 600; line-height: 1.25; }
     .lead { font-size: 15px; font-weight: 700; color: var(--text); }
     .news {
       margin-top: 6px;
       padding: 5px 8px;
-      border-radius: 4px;
-      border: 2px solid #1e3a8a;
-      background: #eff6ff;
-      color: #1e3a8a;
+      border-radius: 6px;
+      border: 2px solid var(--accent);
+      background: #fef2f2;
+      color: #991b1b;
       font-size: 13px;
       font-weight: 800;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .news.flash { background: #fef3c7; border-color: #92400e; color: #92400e; }
+    .news.flash { background: #fef9c3; border-color: var(--gold); color: #854d0e; }
     .news.alert { background: #fee2e2; border-color: #991b1b; color: #991b1b; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
@@ -93,9 +102,9 @@
       white-space: nowrap;
     }
     .kpi {
-      background: #f4f7f4;
-      border: 2px solid #cbd5e1;
-      border-radius: 4px;
+      background: #f3f9f5;
+      border: 2px solid #bbf7d0;
+      border-radius: 6px;
       padding: 7px 9px;
       min-width: 0;
     }
@@ -103,50 +112,50 @@
     .kpi .pnl-line { font-size: 16px; font-weight: 800; line-height: 1.25; }
     .kpi .base-line { font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
     .summary-banner {
-      background: #f8fafc;
-      border: 2px solid var(--border);
+      background: #fffbeb;
+      border: 2px solid var(--gold);
       border-radius: 6px;
       padding: 12px;
       margin-bottom: 10px;
     }
     .mini-strip {
-      background: #eef2ff;
-      border: 2px solid #1e3a8a;
-      border-radius: 4px;
+      background: #fef2f2;
+      border: 2px solid var(--accent);
+      border-radius: 6px;
       padding: 8px 10px;
       font-size: 13px;
       font-weight: 800;
-      color: #1e3a8a;
+      color: #991b1b;
     }
     .tabs {
       position: fixed; left: 0; right: 0; bottom: 0;
       display: grid; grid-template-columns: repeat(5, 1fr);
-      background: #fff; border-top: 2px solid var(--border);
+      background: #fffdf9; border-top: 2px solid var(--border);
       padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
       z-index: 20;
     }
     .tabs button {
       border: 0; background: transparent; padding: 8px 2px;
-      font-size: 12px; font-weight: 800; color: var(--muted); border-radius: 4px;
+      font-size: 12px; font-weight: 800; color: var(--muted); border-radius: 6px;
     }
-    .tabs button.active { background: #dcfce7; color: var(--accent-dark); outline: 2px solid var(--border); }
+    .tabs button.active { background: #fee2e2; color: #991b1b; outline: 2px solid var(--accent); }
     button.primary {
       background: var(--accent); color: #fff;
       border: 2px solid var(--border); box-shadow: 0 3px 0 var(--border);
-      border-radius: 4px; padding: 11px 14px; font-size: 14px; font-weight: 800; width: 100%;
+      border-radius: 6px; padding: 11px 14px; font-size: 14px; font-weight: 800; width: 100%;
     }
     button.secondary {
-      background: #e2e8f0; color: #0f172a;
+      background: #dcfce7; color: var(--accent-dark);
       border: 2px solid var(--border); box-shadow: 0 3px 0 var(--border);
-      border-radius: 4px; padding: 7px 10px; font-size: 13px; font-weight: 800;
+      border-radius: 6px; padding: 7px 10px; font-size: 13px; font-weight: 800;
       white-space: nowrap;
     }
     button.tf-btn {
       background: #f1f5f9; color: #0f172a;
-      border: 2px solid var(--border); border-radius: 4px;
+      border: 2px solid var(--border); border-radius: 6px;
       padding: 6px 8px; font-size: 13px; font-weight: 800;
     }
-    button.tf-btn.active { background: #1e3a8a; color: #fff; }
+    button.tf-btn.active { background: var(--accent-dark); color: #fef08a; }
     button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--border); }
     button:disabled { opacity: 0.5; transform: none; }
     .asset-item {
@@ -158,7 +167,7 @@
     .down { color: var(--down); font-weight: 800; }
     input, select, textarea {
       width: 100%; padding: 10px; border: 2px solid var(--border);
-      border-radius: 4px; font-size: 15px; background: #fff;
+      border-radius: 6px; font-size: 15px; background: #fff;
     }
     textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; min-height: 110px; }
     .stack { display: flex; flex-direction: column; gap: 8px; }
@@ -174,7 +183,7 @@
       padding: 2px 6px; border-radius: 4px; border: 1px solid #0f766e;
       background: #ccfbf1; color: #0f766e; margin-left: 4px;
     }
-    .div-pill.vip { border-color: #92400e; background: #fef3c7; color: #92400e; }
+    .div-pill.vip { border-color: var(--gold); background: #fef08a; color: #854d0e; }
     .zone-high { background: #fee2e2; color: #991b1b; border-color: #991b1b; }
     .zone-low { background: #dcfce7; color: #166534; border-color: #166534; }
     .zone-mid { background: #fef9c3; color: #854d0e; border-color: #854d0e; }
@@ -185,7 +194,7 @@
     }
     .modal-card {
       width: 100%; max-width: 440px;
-      background: #fff; border: 3px solid var(--border);
+      background: #fffdf9; border: 3px solid var(--border);
       box-shadow: 0 6px 0 var(--border); border-radius: 8px; padding: 16px;
     }
     .hidden { display: none !important; }
@@ -198,8 +207,11 @@
         <div class="avatar-box" id="avatarBox" aria-label="案内キャラ">
           <img id="avatarImg" alt="案内キャラ" style="display:none;" />
           <svg id="blockChar" viewBox="0 0 16 16" width="34" height="34" shape-rendering="crispEdges" style="display:block;">
-            <rect x="2" y="1" width="12" height="3" fill="#2e7d32" />
-            <rect x="3" y="4" width="10" height="10" fill="#f4c29f" />
+            <rect x="4" y="0" width="8" height="2" fill="#dc2626" />
+            <rect x="3" y="2" width="10" height="2" fill="#dc2626" />
+            <rect x="12" y="2" width="2" height="2" fill="#ffffff" />
+            <rect x="2" y="4" width="12" height="1" fill="#ffffff" />
+            <rect x="3" y="5" width="10" height="9" fill="#f4c29f" />
             <rect x="4" y="7" width="2" height="2" fill="#1b221e" />
             <rect x="10" y="7" width="2" height="2" fill="#1b221e" />
             <rect id="charMouth" x="6" y="11" width="4" height="1" fill="#1b221e" />
@@ -214,7 +226,7 @@
       </div>
       <button class="secondary" id="nextStepBtn">次の日へ ▶</button>
     </div>
-    <div class="news" id="newsBox">ゼロからスタート！</div>
+    <div class="news" id="newsBox">🎄 ゼロからスタート！</div>
     <div class="grid-2">
       <div class="kpi">
         <div class="sub">総資産</div>
@@ -232,7 +244,7 @@
   <!-- タブ1: 市場 -->
   <section id="tab-market" class="card">
     <div class="row" style="margin-bottom:6px;">
-      <strong style="font-size:16px;">市場（高値圏・安値圏・配当率）</strong>
+      <strong style="font-size:16px;">🎅 市場（高値圏・安値圏・配当率）</strong>
       <span class="sub">18歩配当 / 36歩見直し</span>
     </div>
     <div id="marketList"></div>
@@ -388,8 +400,8 @@
           <button class="secondary" id="choreTrashMinusBtn">🗑 ゴミ出し -¥10</button>
         </div>
         <div class="grid-2">
-          <button class="primary" id="bonusBtn">💎 ボーナス +¥350</button>
-          <button class="secondary" id="bonusMinusBtn" style="color:var(--down);">💎 ボーナス -¥350</button>
+          <button class="primary" id="bonusBtn">🎁 クリスマスボーナス +¥350</button>
+          <button class="secondary" id="bonusMinusBtn" style="color:var(--down);">🎁 ボーナス -¥350</button>
         </div>
         <div class="kpi" style="margin-top:4px;">
           <div class="sub">自由金額設定（＋付与 / −取り消し）</div>
@@ -445,7 +457,7 @@
       <svg id="detailChart" viewBox="0 0 360 150" style="width:100%;height:156px;background:#f8fafc;border:2px solid var(--border);border-radius:4px;">
         <line x1="8" y1="18" x2="352" y2="18" stroke="#cbd5e1" stroke-dasharray="4 4" />
         <line x1="8" y1="132" x2="352" y2="132" stroke="#cbd5e1" stroke-dasharray="4 4" />
-        <polyline id="detailLine" fill="none" stroke="#1e3a8a" stroke-width="3" points="" />
+        <polyline id="detailLine" fill="none" stroke="#b91c1c" stroke-width="3" points="" />
       </svg>
       <button class="primary" id="goTradeFromChartBtn">この銘柄を売買画面で選ぶ</button>
     </div>
@@ -464,8 +476,8 @@
   </div>
 
   <nav class="tabs">
-    <button class="active" data-tab="market">🧱 市場</button>
-    <button data-tab="holdings">🎒 保有</button>
+    <button class="active" data-tab="market">🎄 市場</button>
+    <button data-tab="holdings">🎁 保有</button>
     <button data-tab="trade">⚔️ 売買</button>
     <button data-tab="bank">🏦 預金</button>
     <button data-tab="parent">🔑 親</button>
@@ -927,14 +939,14 @@
         box.style.background = "#fef08a"; box.style.borderColor = "#ca8a04";
         if (mouth) { mouth.setAttribute("x", "5"); mouth.setAttribute("y", "10"); mouth.setAttribute("width", "6"); mouth.setAttribute("height", "2"); }
         if (cheekL && cheekR) { cheekL.setAttribute("opacity", "1"); cheekR.setAttribute("opacity", "1"); }
-        mood.textContent = "絶好調！ダイヤ級";
+        mood.textContent = "絶好調！サンタ級";
       } else if (state.laborBase > 0 && total < state.laborBase * 0.85) {
         box.style.background = "#fecaca"; box.style.borderColor = "#b91c1c";
         if (mouth) { mouth.setAttribute("x", "6"); mouth.setAttribute("y", "12"); mouth.setAttribute("width", "4"); mouth.setAttribute("height", "1"); }
         if (cheekL && cheekR) { cheekL.setAttribute("opacity", "0"); cheekR.setAttribute("opacity", "0"); }
         mood.textContent = "ピンチ！分散も大事";
       } else {
-        box.style.background = "#dbeafe"; box.style.borderColor = "#2b352f";
+        box.style.background = "#dcfce7"; box.style.borderColor = "#ca8a04";
         if (mouth) { mouth.setAttribute("x", "6"); mouth.setAttribute("y", "11"); mouth.setAttribute("width", "4"); mouth.setAttribute("height", "1"); }
         if (cheekL && cheekR) { cheekL.setAttribute("opacity", "0"); cheekR.setAttribute("opacity", "0"); }
         mood.textContent = state.laborBase === 0 ? "ゼロからスタート！" : "コツコツいこう！";
@@ -1000,11 +1012,11 @@
       const newsEl = document.getElementById("newsBox");
       if (newsEl.classList.contains("alert")) return;
       if (!latestKey) {
-        newsEl.textContent = clipNews20("ゼロからスタート！");
+        newsEl.textContent = clipNews20("🎄 ゼロからスタート！");
         newsEl.className = "news";
         return;
       }
-      newsEl.textContent = clipNews20(events[latestKey]);
+      newsEl.textContent = clipNews20(`🎄 ${events[latestKey]}`);
       if (advanceTriggered && latestKey !== lastTriggeredEvent) {
         lastTriggeredEvent = latestKey;
         newsEl.className = "news flash";
@@ -1434,7 +1446,7 @@
     document.getElementById("choreBathMinusBtn").onclick = () => adjustLaborCash(-10, "風呂掃除取消");
     document.getElementById("choreTrashBtn").onclick = () => adjustLaborCash(10, "ゴミ出し");
     document.getElementById("choreTrashMinusBtn").onclick = () => adjustLaborCash(-10, "ゴミ出し取消");
-    document.getElementById("bonusBtn").onclick = () => adjustLaborCash(350, "ボーナス");
+    document.getElementById("bonusBtn").onclick = () => adjustLaborCash(350, "クリスマスボーナス");
     document.getElementById("bonusMinusBtn").onclick = () => adjustLaborCash(-350, "ボーナス取消");
 
     const getCustomLaborInput = () => {
