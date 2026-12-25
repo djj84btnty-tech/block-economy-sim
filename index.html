@@ -354,7 +354,7 @@
         <div class="lead">現在レート: <strong id="fxTickPrice">-</strong></div>
         <div class="sub" id="fxTickCount">0 / 20</div>
       </div>
-      <div class="mini-strip" id="fxLockStatus">本日のFX売買枠: 残り20回</div>
+      <div class="mini-strip" id="fxLockStatus">FXチャートテストモード（ロック解除中）</div>
       <svg id="fxChart" viewBox="0 0 320 90" style="width:100%;height:96px;background:#071c12;border:2px solid var(--gold);border-radius:6px;">
         <line x1="8" y1="45" x2="312" y2="45" stroke="rgba(250,204,21,0.22)" stroke-dasharray="4 4" />
         <polyline id="fxLine" fill="none" stroke="#facc15" stroke-width="2.5" points="" />
@@ -403,7 +403,7 @@
         </div>
         <div class="grid-2">
           <button class="secondary" id="resetDailyLimitBtn">今日の進行枠をリセット</button>
-          <button class="secondary" id="resetFxLockBtn">今日のFX 20回ロックを解除</button>
+          <button class="secondary" id="resetFxLockBtn">今日のFXチャートをリセット</button>
         </div>
         <div class="sub" id="dailyStatusText">本日の子ども進行: 未実行</div>
         <div class="sub" id="stepRangeText">ステップ: 0 / 0</div>
@@ -499,8 +499,8 @@
   </nav>
 
   <script>
-    const STORAGE_KEY = "kids_finance_sim_v8";
-    const LEGACY_KEYS = ["kids_finance_sim_v7", "kids_finance_sim_v6"];
+    const STORAGE_KEY = "kids_finance_sim_v9";
+    const LEGACY_KEYS = ["kids_finance_sim_v8", "kids_finance_sim_v7", "kids_finance_sim_v6"];
     const AVATAR_KEY = "kids_finance_sim_avatar_v1";
     const PIN = "1024";
     const FX_MAX_TICKS = 20;
@@ -532,6 +532,14 @@
       { id: "KO_JPY", name: "Coca-Cola(円)", kind: "米国株", baseDiv: 3.0, minDiv: 2.4, maxDiv: 3.8 }
     ];
     const TRADEABLE_ASSETS = ASSETS.filter(a => a.id !== "USDJPY");
+
+    window.addEventListener("error", (e) => {
+      const box = document.getElementById("newsBox");
+      if (box) {
+        box.textContent = `ERR: ${e.message}`;
+        box.className = "news alert";
+      }
+    });
 
     function roundMoney(v) {
       return Math.round((Number(v) || 0) * 100) / 100;
@@ -639,8 +647,7 @@
         : [];
       const ticks = cleanTicks.length ? cleanTicks : [baseFx];
       const tickStep = Math.max(0, Math.min(FX_MAX_TICKS, Number(raw.tickStep) || 0));
-      const completed = Boolean(raw.completed) || tickStep >= FX_MAX_TICKS;
-      return { stepIdx, ticks, tickStep, completed };
+      return { stepIdx, ticks, tickStep, completed: false };
     }
 
     function defaultState() {
@@ -801,8 +808,7 @@
     }
 
     function isFxLockedToday() {
-      const s = getFxSession();
-      return Boolean(s.completed || s.tickStep >= FX_MAX_TICKS);
+      return false;
     }
 
     function getDividendRate(id) {
@@ -1026,28 +1032,22 @@
       const countEl = document.getElementById("fxTickCount");
       const lockEl = document.getElementById("fxLockStatus");
       const curFx = getCurrentFxPrice();
-      const locked = isFxLockedToday();
-      const rem = Math.max(0, FX_MAX_TICKS - s.tickStep);
 
       if (priceEl) priceEl.textContent = `¥${curFx.toFixed(2)}`;
       if (countEl) countEl.textContent = `${s.tickStep} / ${FX_MAX_TICKS}`;
-      if (lockEl) {
-        lockEl.textContent = locked
-          ? "🔒 本日のFX 20回は終了しました（次の日へ進むまで売買ロック）"
-          : `本日のFX売買枠: 残り${rem}回（アプリを閉じても維持）`;
-      }
+      if (lockEl) lockEl.textContent = `FXチャートテストモード（累計 ${s.tickStep} 回）`;
 
       const tickOnceBtn = document.getElementById("fxTickOnceBtn");
       const autoBtn = document.getElementById("fxAutoBtn");
       const longBtn = document.getElementById("fxLongBtn");
       const closeBtn = document.getElementById("fxCloseBtn");
-      if (tickOnceBtn) tickOnceBtn.disabled = locked;
+      if (tickOnceBtn) tickOnceBtn.disabled = false;
       if (autoBtn) {
-        autoBtn.disabled = locked;
-        if (locked || !fxTimer) autoBtn.textContent = "自動（20回）";
+        autoBtn.disabled = false;
+        if (!fxTimer) autoBtn.textContent = "自動（20回）";
       }
-      if (longBtn) longBtn.disabled = locked;
-      if (closeBtn) closeBtn.disabled = locked || !state.fxAccount.position;
+      if (longBtn) longBtn.disabled = false;
+      if (closeBtn) closeBtn.disabled = !state.fxAccount.position;
 
       if (!line) return;
       const base = s.ticks.length ? s.ticks : [curFx];
@@ -1066,29 +1066,25 @@
     function stepFxTick() {
       try {
         const s = getFxSession();
-        if (isFxLockedToday()) {
-          stopFxAuto();
-          render();
-          return;
-        }
         const baseFx = Number(market.prices[state.idx]?.USDJPY ?? 105);
-        const last = getCurrentFxPrice();
-        const next = Math.max(50, +(last + (baseFx - last) * 0.15 + (Math.random() - 0.5) * 0.85).toFixed(2));
-        s.ticks.push(next);
-        if (s.ticks.length > 35) s.ticks.shift();
+        const prev = s.ticks.length ? s.ticks[s.ticks.length - 1] : baseFx;
+        const next = Math.max(50, +(prev + (baseFx - prev) * 0.15 + (Math.random() - 0.5) * 0.85).toFixed(2));
+        s.ticks = [...s.ticks, next].slice(-35);
         s.tickStep = (Number(s.tickStep) || 0) + 1;
-        if (s.tickStep >= FX_MAX_TICKS) {
-          s.completed = true;
-          stopFxAuto();
-          pushLog("event", `FX 20回終了（${formatDisplayDate(state.idx)}）：本日のFX売買をロック`);
-        }
+        state.fxSession = { ...s, stepIdx: state.idx, completed: false };
         saveState();
-        const cut = checkLossCut();
-        if (cut) stopFxAuto();
-        render();
+
+        renderFxChart();
+        refreshSummaryHeader();
+        renderFxSection();
+        updateFxPreview();
       } catch (err) {
         stopFxAuto();
-        console.error("FX tick error:", err);
+        const box = document.getElementById("newsBox");
+        if (box) {
+          box.textContent = `FX_ERR: ${err?.message || err}`;
+          box.className = "news alert";
+        }
       }
     }
 
@@ -1470,7 +1466,7 @@
     };
     document.getElementById("resetFxLockBtn").onclick = () => {
       resetFxTicksForCurrentDay();
-      pushLog("event", `親管理でFX 20回ロックを解除（${formatDisplayDate(state.idx)}）`);
+      pushLog("event", `親管理でFXチャートをリセット（${formatDisplayDate(state.idx)}）`);
       render(false);
     };
 
@@ -1546,10 +1542,6 @@
 
     document.getElementById("fxTickOnceBtn").onclick = stepFxTick;
     document.getElementById("fxAutoBtn").onclick = () => {
-      if (isFxLockedToday()) {
-        stopFxAuto();
-        return alert("本日のFX 20回は終了しています。");
-      }
       if (fxTimer) {
         stopFxAuto();
         return;
@@ -1557,15 +1549,15 @@
       const btn = document.getElementById("fxAutoBtn");
       if (btn) btn.textContent = "ストップ";
       stepFxTick();
-      if (isFxLockedToday()) return;
+      let count = 1;
       fxTimer = setInterval(() => {
         stepFxTick();
-        if (isFxLockedToday()) stopFxAuto();
+        count += 1;
+        if (count >= FX_MAX_TICKS) stopFxAuto();
       }, 900);
     };
 
     document.getElementById("fxLongBtn").onclick = () => {
-      if (isFxLockedToday()) return alert("本日のFX 20回は終了しているため、売買できません。");
       const addUnits = Number(document.getElementById("fxUnits").value || 0);
       const curFx = getCurrentFxPrice();
       if (addUnits <= 0) return alert("数量（USD）を0より大きくしてください");
@@ -1595,7 +1587,6 @@
     };
 
     document.getElementById("fxCloseBtn").onclick = () => {
-      if (isFxLockedToday()) return alert("本日のFX 20回は終了しているため、売買できません。");
       const m = calcFxMetrics();
       if (!m.pos) return;
       openConfirmModal("FX全決済の確認", [
