@@ -161,6 +161,13 @@
       border-radius: 6px; padding: 7px 10px; font-size: 13px; font-weight: 800;
       white-space: nowrap;
     }
+    button.chore-btn {
+      background: linear-gradient(180deg, #15803d 0%, #14532d 100%);
+      color: #fef08a;
+      border: 2px solid var(--gold); box-shadow: 0 3px 0 #051b10;
+      border-radius: 6px; padding: 9px 6px; font-size: 13px; font-weight: 800;
+      width: 100%;
+    }
     button.tf-btn {
       background: #14532d; color: #fefce8;
       border: 2px solid var(--gold); border-radius: 6px;
@@ -354,7 +361,7 @@
         <div class="lead">現在レート: <strong id="fxTickPrice">-</strong></div>
         <div class="sub" id="fxTickCount">0 / 20</div>
       </div>
-      <div class="mini-strip" id="fxLockStatus">本日のFX売買枠: 残り20回（アプリを閉じても維持）</div>
+      <div class="mini-strip" id="fxLockStatus">本日のFXチャート枠: 残り20回</div>
       <svg id="fxChart" viewBox="0 0 320 90" style="width:100%;height:96px;background:#071c12;border:2px solid var(--gold);border-radius:6px;">
         <line x1="8" y1="45" x2="312" y2="45" stroke="rgba(250,204,21,0.22)" stroke-dasharray="4 4" />
         <polyline id="fxLine" fill="none" stroke="#facc15" stroke-width="2.5" points="" />
@@ -407,6 +414,13 @@
         </div>
         <div class="sub" id="dailyStatusText">本日の子ども進行: 未実行</div>
         <div class="sub" id="stepRangeText">ステップ: 0 / 0</div>
+        <hr style="margin:8px 0; border:0; border-top:2px dashed rgba(250,204,21,0.4);" />
+        <strong>毎日のお手伝い付与</strong>
+        <div class="grid-3" style="margin-top:4px;">
+          <button class="chore-btn" id="choreBathCleanBtn">＋ 風呂掃除<br>¥10</button>
+          <button class="chore-btn" id="choreBathTidyBtn">＋ 風呂片付<br>¥5</button>
+          <button class="chore-btn" id="choreTrashBtn">＋ ゴミ捨て<br>¥10</button>
+        </div>
         <hr style="margin:8px 0; border:0; border-top:2px dashed rgba(250,204,21,0.4);" />
         <strong>自由付与 / 自由払い（金額指定＋／−）</strong>
         <div class="kpi" style="margin-top:4px;">
@@ -499,8 +513,8 @@
   </nav>
 
   <script>
-    const STORAGE_KEY = "kids_finance_sim_v10";
-    const LEGACY_KEYS = ["kids_finance_sim_v9", "kids_finance_sim_v8", "kids_finance_sim_v7", "kids_finance_sim_v6"];
+    const STORAGE_KEY = "kids_finance_sim_v11";
+    const LEGACY_KEYS = ["kids_finance_sim_v10", "kids_finance_sim_v9", "kids_finance_sim_v8", "kids_finance_sim_v7", "kids_finance_sim_v6"];
     const AVATAR_KEY = "kids_finance_sim_avatar_v1";
     const PIN = "1024";
     const FX_MAX_TICKS = 20;
@@ -1041,8 +1055,8 @@
       if (countEl) countEl.textContent = `${s.tickStep} / ${FX_MAX_TICKS}`;
       if (lockEl) {
         lockEl.textContent = locked
-          ? "🔒 本日のFX 20回は終了しました（次の日へ進むまで売買ロック）"
-          : `本日のFX売買枠: 残り${rem}回（アプリを閉じても維持）`;
+          ? "🔒 チャート自動進行は20/20で終了（売買ボタンは引き続き利用可能）"
+          : `本日のFXチャート枠: 残り${rem}回（アプリを閉じても維持）`;
       }
 
       const tickOnceBtn = document.getElementById("fxTickOnceBtn");
@@ -1054,8 +1068,8 @@
         autoBtn.disabled = locked;
         if (locked || !fxTimer) autoBtn.textContent = "自動（20回）";
       }
-      if (longBtn) longBtn.disabled = locked;
-      if (closeBtn) closeBtn.disabled = locked || !state.fxAccount.position;
+      if (longBtn) longBtn.disabled = false;
+      if (closeBtn) closeBtn.disabled = !state.fxAccount.position;
 
       if (!line) return;
       const base = s.ticks.length ? s.ticks : [curFx];
@@ -1092,7 +1106,7 @@
         };
         if (completed) {
           stopFxAuto();
-          pushLog("event", `FX 20回終了（${formatDisplayDate(state.idx)}）：本日のFX売買をロック`);
+          pushLog("event", `FX 20回終了（${formatDisplayDate(state.idx)}）：チャート進行を停止`);
         }
         saveState();
         checkLossCut();
@@ -1584,7 +1598,6 @@
     };
 
     document.getElementById("fxLongBtn").onclick = () => {
-      if (isFxLockedToday()) return alert("本日のFX 20回は終了しているため、売買できません。");
       const addUnits = Number(document.getElementById("fxUnits").value || 0);
       const curFx = getCurrentFxPrice();
       if (addUnits <= 0) return alert("数量（USD）を0より大きくしてください");
@@ -1614,7 +1627,6 @@
     };
 
     document.getElementById("fxCloseBtn").onclick = () => {
-      if (isFxLockedToday()) return alert("本日のFX 20回は終了しているため、売買できません。");
       const m = calcFxMetrics();
       if (!m.pos) return;
       openConfirmModal("FX全決済の確認", [
@@ -1682,6 +1694,10 @@
       saveState();
       render();
     };
+
+    document.getElementById("choreBathCleanBtn").onclick = () => adjustLaborCash(10, "風呂掃除");
+    document.getElementById("choreBathTidyBtn").onclick = () => adjustLaborCash(5, "風呂片付");
+    document.getElementById("choreTrashBtn").onclick = () => adjustLaborCash(10, "ゴミ捨て");
 
     const getCustomLaborInput = () => {
       const amt = Number(document.getElementById("customLaborAmt").value || 0);
