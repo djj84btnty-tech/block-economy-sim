@@ -258,7 +258,7 @@
   <section id="tab-market" class="card">
     <div class="row" style="margin-bottom:6px;">
       <strong style="font-size:16px;color:#fef08a;">🎅 市場（高値圏・安値圏・配当率）</strong>
-      <span class="sub">18歩配当 / 36歩見直し</span>
+      <span class="sub">18歩配当 / 3/19・6/18・9/17・12/17ボーナス</span>
     </div>
     <div id="marketList"></div>
   </section>
@@ -403,30 +403,18 @@
         <div class="sub" id="dailyStatusText">本日の子ども進行: 未実行</div>
         <div class="sub" id="stepRangeText">ステップ: 0 / 0</div>
         <hr style="margin:8px 0; border:0; border-top:2px dashed rgba(250,204,21,0.4);" />
-        <strong>お手伝い・ボーナス付与（＋付与 / −取り消し）</strong>
-        <div class="grid-2">
-          <button class="secondary" id="choreBathBtn">🛁 風呂掃除 +¥10</button>
-          <button class="secondary" id="choreBathMinusBtn">🛁 風呂掃除 -¥10</button>
-        </div>
-        <div class="grid-2">
-          <button class="secondary" id="choreTrashBtn">🗑 ゴミ出し +¥10</button>
-          <button class="secondary" id="choreTrashMinusBtn">🗑 ゴミ出し -¥10</button>
-        </div>
-        <div class="grid-2">
-          <button class="primary" id="bonusBtn">🎁 クリスマスボーナス +¥350</button>
-          <button class="secondary" id="bonusMinusBtn" style="color:#fca5a5;">🎁 ボーナス -¥350</button>
-        </div>
+        <strong>自由付与 / 自由払い（金額指定＋／−）</strong>
         <div class="kpi" style="margin-top:4px;">
-          <div class="sub">自由金額設定（＋付与 / −取り消し）</div>
-          <div class="grid-2" style="margin-top:6px;">
-            <input type="text" id="customLaborLabel" placeholder="項目名（例：お手伝い）" />
+          <div class="grid-2">
+            <input type="text" id="customLaborLabel" placeholder="メモ（任意・例：お手伝い）" />
             <input type="number" id="customLaborAmt" min="1" step="1" placeholder="金額（円）" />
           </div>
           <div class="grid-2" style="margin-top:6px;">
             <button class="primary" id="customLaborPlusBtn">＋ 自由付与</button>
-            <button class="secondary" id="customLaborMinusBtn" style="color:#fca5a5;">− 自由取り消し</button>
+            <button class="secondary" id="customLaborMinusBtn" style="color:#fca5a5;">− 自由払い</button>
           </div>
         </div>
+        <div class="sub">定期自動ボーナス: 毎年 3/19・6/18・9/17・12/17 に +¥350</div>
         <hr style="margin:8px 0; border:0; border-top:2px dashed rgba(250,204,21,0.4);" />
         <strong>キャラの顔写真設定</strong>
         <label class="sub">写真フォルダから息子の写真を選択（保存されます）</label>
@@ -488,6 +476,15 @@
     </div>
   </div>
 
+  <!-- 通知ポップアップモーダル -->
+  <div id="noticeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card stack">
+      <strong id="noticeTitle" style="font-size:18px;color:#fef08a;">🎄 お知らせ</strong>
+      <div id="noticeBody" class="kpi" style="line-height:1.65;font-size:14px;"></div>
+      <button class="primary" id="noticeOkBtn">OK</button>
+    </div>
+  </div>
+
   <nav class="tabs">
     <button class="active" data-tab="market">🎄 市場</button>
     <button data-tab="holdings">🎁 保有</button>
@@ -507,6 +504,8 @@
     const ANNUAL_DEPOSIT_RATE = 0.005;
     const PAYOUT_INTERVAL_STEPS = 18;
     const DIV_REVIEW_INTERVAL_STEPS = 36;
+    const AUTO_BONUS_AMOUNT = 350;
+    const AUTO_BONUS_DATES = new Set(["03-19", "06-18", "09-17", "12-17"]);
 
     const ASSETS = [
       { id: "USDJPY", name: "ドル円（FX基準）", kind: "為替", baseDiv: 0, minDiv: 0, maxDiv: 0 },
@@ -527,6 +526,10 @@
       { id: "KO_JPY", name: "Coca-Cola(円)", kind: "米国株", baseDiv: 3.0, minDiv: 2.4, maxDiv: 3.8 }
     ];
     const TRADEABLE_ASSETS = ASSETS.filter(a => a.id !== "USDJPY");
+
+    function roundMoney(v) {
+      return Math.round((Number(v) || 0) * 100) / 100;
+    }
 
     function createDefaultDividendRates() {
       const rates = {};
@@ -611,6 +614,7 @@
     let activeChartAssetId = "N225";
     let activeTimeframe = "monthly";
     let pendingConfirmAction = null;
+    let noticeQueue = [];
 
     function defaultState() {
       return {
@@ -620,6 +624,8 @@
         dividendRates: createDefaultDividendRates(),
         positions: {}, avgCosts: {},
         fxAccount: { balance: 0, position: null },
+        paidBonusDates: [],
+        pendingNotices: [],
         tradeLogs: [], bankLogs: [], laborLogs: [],
         eventLogs: [{ date: "2026-12-22", text: "ゼロからスタートしました。", amountText: "" }]
       };
@@ -627,7 +633,7 @@
 
     function normalizeFxAccount(raw) {
       const acc = raw && typeof raw === "object" ? raw : {};
-      const balance = Math.max(0, Number(acc.balance || 0));
+      const balance = Math.max(0, roundMoney(acc.balance || 0));
       const p = acc.position;
       if (!p || Number(p.units || 0) <= 0) return { balance, position: null };
       return { balance, position: { units: Number(p.units), entry: Number(p.entry || 105) } };
@@ -645,7 +651,7 @@
           safeIdx = 1;
         }
         const laborBase = Number.isFinite(Number(parsed.laborBase))
-          ? Math.max(0, Number(parsed.laborBase))
+          ? Math.max(0, roundMoney(parsed.laborBase))
           : INITIAL_LABOR_BASE;
         const accruedInterest = Number.isFinite(Number(parsed.accruedInterest))
           ? Math.max(0, Number(parsed.accruedInterest))
@@ -653,9 +659,14 @@
         const dividendRates = { ...createDefaultDividendRates(), ...(parsed.dividendRates || {}) };
         return {
           ...defaultState(), ...parsed,
-          idx: safeIdx, laborBase, accruedInterest, dividendRates,
+          idx: safeIdx,
+          cash: roundMoney(parsed.cash || 0),
+          deposit: roundMoney(parsed.deposit || 0),
+          laborBase, accruedInterest, dividendRates,
           positions: parsed.positions || {}, avgCosts: parsed.avgCosts || {},
           fxAccount: normalizeFxAccount(parsed.fxAccount),
+          paidBonusDates: Array.isArray(parsed.paidBonusDates) ? parsed.paidBonusDates : [],
+          pendingNotices: Array.isArray(parsed.pendingNotices) ? parsed.pendingNotices : [],
           tradeLogs: Array.isArray(parsed.tradeLogs) ? parsed.tradeLogs : [],
           bankLogs: Array.isArray(parsed.bankLogs) ? parsed.bankLogs : [],
           laborLogs: Array.isArray(parsed.laborLogs) ? parsed.laborLogs : [],
@@ -667,6 +678,41 @@
     }
 
     function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+    function queueNotice(title, lines, persist = true) {
+      const item = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, title, lines };
+      if (persist) {
+        state.pendingNotices = [...(state.pendingNotices || []), item];
+        saveState();
+      } else {
+        noticeQueue.push(item);
+      }
+      flushNoticeModal();
+    }
+
+    function flushNoticeModal() {
+      const modal = document.getElementById("noticeModal");
+      if (!modal || !modal.classList.contains("hidden")) return;
+      const next = (state.pendingNotices && state.pendingNotices.length > 0)
+        ? state.pendingNotices[0]
+        : noticeQueue[0];
+      if (!next) return;
+      document.getElementById("noticeTitle").textContent = next.title;
+      document.getElementById("noticeBody").innerHTML = (next.lines || []).join("<br>");
+      modal.classList.remove("hidden");
+    }
+
+    function closeNoticeModal() {
+      const modal = document.getElementById("noticeModal");
+      if (state.pendingNotices && state.pendingNotices.length > 0) {
+        state.pendingNotices.shift();
+        saveState();
+      } else if (noticeQueue.length > 0) {
+        noticeQueue.shift();
+      }
+      modal.classList.add("hidden");
+      flushNoticeModal();
+    }
 
     function pushLog(type, text, amountText = "") {
       const date = formatDisplayDate(state.idx);
@@ -734,16 +780,34 @@
         const qty = state.positions[a.id] || 0;
         const rate = getDividendRate(a.id);
         if (qty <= 0.0001 || rate <= 0) return;
-        const payout = +(qty * unitPrice(a.id) * (rate / 100) / 2).toFixed(2);
+        const payout = roundMoney(qty * unitPrice(a.id) * (rate / 100) / 2);
         if (payout >= 0.01) {
-          state.cash = +(state.cash + payout).toFixed(2);
-          totalDiv += payout;
+          state.cash = roundMoney(state.cash + payout);
+          totalDiv = roundMoney(totalDiv + payout);
           pushLog("trade", `【配当金】${a.name}（${rate.toFixed(1)}%）`, `+¥${payout.toFixed(2)}`);
         }
       });
       if (totalDiv > 0) {
         pushLog("event", `配当金入金（18歩周期）：合計 +¥${totalDiv.toFixed(2)}`);
       }
+      return totalDiv;
+    }
+
+    function checkScheduledBonus() {
+      const dateStr = formatDisplayDate(state.idx);
+      const mmdd = dateStr.slice(5);
+      if (!AUTO_BONUS_DATES.has(mmdd)) return;
+      state.paidBonusDates = Array.isArray(state.paidBonusDates) ? state.paidBonusDates : [];
+      if (state.paidBonusDates.includes(dateStr)) return;
+      state.paidBonusDates.push(dateStr);
+      state.cash = roundMoney(state.cash + AUTO_BONUS_AMOUNT);
+      state.laborBase = roundMoney(state.laborBase + AUTO_BONUS_AMOUNT);
+      pushLog("labor", `定期ボーナス（${mmdd}）`, `+¥${AUTO_BONUS_AMOUNT}`);
+      pushLog("event", `定期ボーナス自動付与（${dateStr}）：+¥${AUTO_BONUS_AMOUNT}`);
+      queueNotice("🎁 定期ボーナス付与！", [
+        `日付: <strong>${dateStr}</strong>`,
+        `自動ボーナス <strong>+¥${AUTO_BONUS_AMOUNT}</strong> が手元現金に入りました！`
+      ], true);
     }
 
     function calcFxMetrics(extraUnits = 0) {
@@ -771,7 +835,7 @@
       if (!m.pos || m.currentRatio === null) return false;
       if (m.currentRatio < LOSS_CUT_RATIO) {
         const realizedPnl = Math.max(-state.fxAccount.balance, m.unrealized);
-        state.fxAccount.balance = Math.max(0, +(state.fxAccount.balance + m.unrealized).toFixed(2));
+        state.fxAccount.balance = Math.max(0, roundMoney(state.fxAccount.balance + m.unrealized));
         const units = m.pos.units;
         state.fxAccount.position = null;
         saveState();
@@ -1001,14 +1065,22 @@
           reviewDividendRates();
         }
         if (state.idx > 0 && state.idx % PAYOUT_INTERVAL_STEPS === 0) {
+          let interestPayout = 0;
           if (state.accruedInterest >= 0.01) {
-            const payout = +state.accruedInterest.toFixed(2);
-            state.deposit = +(state.deposit + payout).toFixed(2);
+            interestPayout = roundMoney(state.accruedInterest);
+            state.deposit = roundMoney(state.deposit + interestPayout);
             state.accruedInterest = 0;
-            pushLog("bank", "普通預金利息（18歩決算）", `+¥${payout.toFixed(2)}`);
+            pushLog("bank", "普通預金利息（18歩決算）", `+¥${interestPayout.toFixed(2)}`);
           }
-          payDividends();
+          const divPayout = payDividends();
+          if (interestPayout > 0 || divPayout > 0) {
+            const lines = [`日付: <strong>${formatDisplayDate(state.idx)}</strong>`];
+            if (divPayout > 0) lines.push(`配当金: <strong>+¥${divPayout.toFixed(2)}</strong>（手元現金）`);
+            if (interestPayout > 0) lines.push(`預金利息: <strong>+¥${interestPayout.toFixed(2)}</strong>（銀行預金）`);
+            queueNotice("💰 配当金・利息が付与されました", lines, true);
+          }
         }
+        checkScheduledBonus();
       } else if (delta < 0 && (state.accruedInterest || 0) > 0) {
         const stepInterest = (state.deposit * ANNUAL_DEPOSIT_RATE) / PAYOUT_INTERVAL_STEPS;
         state.accruedInterest = Math.max(0, +(state.accruedInterest - stepInterest).toFixed(4));
@@ -1204,6 +1276,7 @@
       renderLogs();
       updatePreview();
       updateFxPreview();
+      flushNoticeModal();
     }
 
     function updatePreview() {
@@ -1251,6 +1324,7 @@
       closeConfirmModal();
       if (fn) fn();
     };
+    document.getElementById("noticeOkBtn").onclick = closeNoticeModal;
 
     document.getElementById("avatarInput").onchange = (e) => {
       const file = e.target.files?.[0];
@@ -1306,7 +1380,7 @@
       ], () => {
         const prevQty = state.positions[id] || 0, prevAvg = state.avgCosts[id] || p, nextQty = prevQty + units;
         state.avgCosts[id] = nextQty > 0 ? (prevQty * prevAvg + cost) / nextQty : p;
-        state.positions[id] = nextQty; state.cash -= cost;
+        state.positions[id] = nextQty; state.cash = roundMoney(state.cash - cost);
         pushLog("trade", `${name} 買い ${units}`, `-¥${cost.toFixed(1)}`); render();
       });
     };
@@ -1324,26 +1398,26 @@
         const nextQty = qty - units;
         state.positions[id] = nextQty;
         if (nextQty <= 0.0001) { delete state.positions[id]; delete state.avgCosts[id]; }
-        state.cash += gain;
+        state.cash = roundMoney(state.cash + gain);
         pushLog("trade", `${name} 売り ${units}`, `+¥${gain.toFixed(1)}`); render();
       });
     };
 
     document.getElementById("fxDepositBtn").onclick = () => {
-      const amt = Number(document.getElementById("fxTransferAmt").value || 0);
+      const amt = roundMoney(document.getElementById("fxTransferAmt").value || 0);
       if (amt <= 0 || amt > state.cash) return alert("手元現金が足りません");
       openConfirmModal("FX口座へ入金", [
         `手元現金 → FX別口座: <strong>+¥${amt.toFixed(1)}</strong>`,
         `入金後FX口座残高: ¥${(state.fxAccount.balance + amt).toFixed(1)}`
       ], () => {
-        state.cash -= amt;
-        state.fxAccount.balance = +(state.fxAccount.balance + amt).toFixed(2);
+        state.cash = roundMoney(state.cash - amt);
+        state.fxAccount.balance = roundMoney(state.fxAccount.balance + amt);
         pushLog("trade", "FX口座へ入金", `+¥${amt.toFixed(1)}`); render();
       });
     };
 
     document.getElementById("fxWithdrawBtn").onclick = () => {
-      const amt = Number(document.getElementById("fxTransferAmt").value || 0);
+      const amt = roundMoney(document.getElementById("fxTransferAmt").value || 0);
       const m = calcFxMetrics();
       const freeMargin = Math.max(0, m.equity - m.requiredMargin);
       if (amt <= 0) return alert("金額を0より大きくしてください");
@@ -1354,8 +1428,8 @@
         `FX別口座 → 手元現金: <strong>-¥${amt.toFixed(1)}</strong>`,
         `出金後FX口座残高: ¥${(state.fxAccount.balance - amt).toFixed(1)}`
       ], () => {
-        state.fxAccount.balance = +(state.fxAccount.balance - amt).toFixed(2);
-        state.cash += amt;
+        state.fxAccount.balance = roundMoney(state.fxAccount.balance - amt);
+        state.cash = roundMoney(state.cash + amt);
         pushLog("trade", "FX口座から出金", `-¥${amt.toFixed(1)}`); render();
       });
     };
@@ -1406,7 +1480,7 @@
         `決済後FX口座残高: ¥${Math.max(0, m.equity).toFixed(2)}`
       ], () => {
         const pnl = m.unrealized;
-        state.fxAccount.balance = Math.max(0, +(state.fxAccount.balance + pnl).toFixed(2));
+        state.fxAccount.balance = Math.max(0, roundMoney(state.fxAccount.balance + pnl));
         state.fxAccount.position = null;
         pushLog("trade", `ドル円 決済 ${m.pos.units.toFixed(2)} USD`, `${pnl >= 0 ? "+" : ""}¥${pnl.toFixed(2)}`);
         render();
@@ -1414,25 +1488,29 @@
     };
 
     document.getElementById("depBtn").onclick = () => {
-      const amt = Number(document.getElementById("bankAmount").value || 0);
+      const amt = roundMoney(document.getElementById("bankAmount").value || 0);
       if (amt <= 0 || amt > state.cash) return alert("現金が足りません");
       openConfirmModal("預け入れの確認", [
         `手元現金 → 銀行預金: <strong>+¥${amt.toFixed(1)}</strong>`,
         `実行後現金: ¥${(state.cash - amt).toFixed(1)}`,
         `実行後預金: ¥${(state.deposit + amt).toFixed(1)}`
       ], () => {
-        state.cash -= amt; state.deposit += amt; pushLog("bank", "預け入れ", `+¥${amt}`); render();
+        state.cash = roundMoney(state.cash - amt);
+        state.deposit = roundMoney(state.deposit + amt);
+        pushLog("bank", "預け入れ", `+¥${amt}`); render();
       });
     };
     document.getElementById("wdBtn").onclick = () => {
-      const amt = Number(document.getElementById("bankAmount").value || 0);
+      const amt = roundMoney(document.getElementById("bankAmount").value || 0);
       if (amt <= 0 || amt > state.deposit) return alert("預金が足りません");
       openConfirmModal("引き出しの確認", [
         `銀行預金 → 手元現金: <strong>-¥${amt.toFixed(1)}</strong>`,
         `実行後預金: ¥${(state.deposit - amt).toFixed(1)}`,
         `実行後現金: ¥${(state.cash + amt).toFixed(1)}`
       ], () => {
-        state.deposit -= amt; state.cash += amt; pushLog("bank", "引き出し", `-¥${amt}`); render();
+        state.deposit = roundMoney(state.deposit - amt);
+        state.cash = roundMoney(state.cash + amt);
+        pushLog("bank", "引き出し", `-¥${amt}`); render();
       });
     };
 
@@ -1444,26 +1522,23 @@
     };
 
     const adjustLaborCash = (amt, label) => {
-      if (amt > 0) {
-        state.cash += amt;
-        state.laborBase += amt;
-        pushLog("labor", `${label}`, `+¥${amt}`);
-      } else {
-        const cut = Math.min(state.cash, Math.abs(amt));
-        if (cut <= 0) return alert("減らせる手元現金がありません");
-        state.cash -= cut;
-        state.laborBase = Math.max(0, state.laborBase - cut);
-        pushLog("labor", `${label}`, `-¥${cut}`);
+      const rounded = roundMoney(amt);
+      if (rounded > 0) {
+        state.cash = roundMoney(state.cash + rounded);
+        state.laborBase = roundMoney(state.laborBase + rounded);
+        pushLog("labor", `${label}`, `+¥${rounded}`);
+      } else if (rounded < 0) {
+        const need = Math.abs(rounded);
+        if (state.cash < need) {
+          return alert(`手元現金が足りません（現在 ¥${state.cash.toFixed(2)} / 払い ¥${need.toFixed(2)}）`);
+        }
+        state.cash = roundMoney(state.cash - need);
+        state.laborBase = Math.max(0, roundMoney(state.laborBase - need));
+        pushLog("labor", `${label}`, `-¥${need}`);
       }
       saveState();
       render();
     };
-    document.getElementById("choreBathBtn").onclick = () => adjustLaborCash(10, "風呂掃除");
-    document.getElementById("choreBathMinusBtn").onclick = () => adjustLaborCash(-10, "風呂掃除取消");
-    document.getElementById("choreTrashBtn").onclick = () => adjustLaborCash(10, "ゴミ出し");
-    document.getElementById("choreTrashMinusBtn").onclick = () => adjustLaborCash(-10, "ゴミ出し取消");
-    document.getElementById("bonusBtn").onclick = () => adjustLaborCash(350, "クリスマスボーナス");
-    document.getElementById("bonusMinusBtn").onclick = () => adjustLaborCash(-350, "ボーナス取消");
 
     const getCustomLaborInput = () => {
       const amt = Number(document.getElementById("customLaborAmt").value || 0);
@@ -1477,12 +1552,12 @@
     document.getElementById("customLaborPlusBtn").onclick = () => {
       const info = getCustomLaborInput();
       if (!info) return;
-      adjustLaborCash(info.amt, info.label);
+      adjustLaborCash(info.amt, `${info.label}（自由付与）`);
     };
     document.getElementById("customLaborMinusBtn").onclick = () => {
       const info = getCustomLaborInput();
       if (!info) return;
-      adjustLaborCash(-info.amt, `${info.label}取消`);
+      adjustLaborCash(-info.amt, `${info.label}（自由払い）`);
     };
 
     function buildBackupText() { return JSON.stringify({ savedAt: new Date().toISOString(), state }, null, 2); }
@@ -1499,10 +1574,14 @@
       if (parsed.state && typeof parsed.state.cash === "number") {
         state = {
           ...defaultState(), ...parsed.state,
-          laborBase: Number.isFinite(Number(parsed.state.laborBase)) ? Number(parsed.state.laborBase) : INITIAL_LABOR_BASE,
+          cash: roundMoney(parsed.state.cash),
+          deposit: roundMoney(parsed.state.deposit || 0),
+          laborBase: Number.isFinite(Number(parsed.state.laborBase)) ? roundMoney(parsed.state.laborBase) : INITIAL_LABOR_BASE,
           accruedInterest: Number.isFinite(Number(parsed.state.accruedInterest)) ? Number(parsed.state.accruedInterest) : 0,
           dividendRates: { ...createDefaultDividendRates(), ...(parsed.state.dividendRates || {}) },
-          fxAccount: normalizeFxAccount(parsed.state.fxAccount)
+          fxAccount: normalizeFxAccount(parsed.state.fxAccount),
+          paidBonusDates: Array.isArray(parsed.state.paidBonusDates) ? parsed.state.paidBonusDates : [],
+          pendingNotices: Array.isArray(parsed.state.pendingNotices) ? parsed.state.pendingNotices : []
         };
         saveState(); resetFxTicksForCurrentDay(); render();
         alert("セーブデータを復元しました。");
