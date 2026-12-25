@@ -12,8 +12,8 @@
   <style>
     :root {
       --bg: #e7f4fb;
-      --card: rgba(255, 255, 255, 0.84);
-      --card-soft: rgba(240, 249, 255, 0.92);
+      --card: rgba(255, 255, 255, 0.88);
+      --card-soft: rgba(240, 249, 255, 0.94);
       --text: #0f2942;
       --muted: #3b698c;
       --accent: #0284c7;
@@ -24,8 +24,12 @@
       --border: #7dd3fc;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body {
+    html, body {
       margin: 0;
+      padding: 0;
+      min-height: 100vh;
+    }
+    body {
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
       background:
         radial-gradient(circle at 15% 8%, rgba(255, 255, 255, 0.95) 0 170px, transparent 171px),
@@ -33,42 +37,34 @@
         radial-gradient(circle at 50% 100%, rgba(255, 255, 255, 0.98) 0 340px, transparent 341px),
         linear-gradient(180deg, #cde7f7 0%, #e6f4fc 45%, #f5fbff 100%);
       color: var(--text);
-      padding: 8px 10px 96px;
+      padding: 8px 10px calc(92px + env(safe-area-inset-bottom));
       font-size: 15px;
-      min-height: 100vh;
-      position: relative;
+      overflow-x: hidden;
     }
     #snowCanvas {
       position: fixed;
       inset: 0;
-      width: 100%;
-      height: 100%;
+      width: 100vw;
+      height: 100vh;
       pointer-events: none;
-      z-index: 5;
+      z-index: 2;
     }
-    body > *:not(#snowCanvas) {
+    .app-shell {
       position: relative;
       z-index: 10;
     }
-    nav.tabs {
-      position: fixed;
-      z-index: 25;
-    }
-    .modal-backdrop {
-      z-index: 50;
-    }
     .sticky-header {
       position: sticky;
-      top: 6px;
-      z-index: 15;
+      top: calc(6px + env(safe-area-inset-top));
+      z-index: 30;
       padding: 10px 12px;
       margin-bottom: 10px;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(232, 246, 254, 0.95) 100%);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(232, 246, 254, 0.97) 100%);
       border: 2px solid #38bdf8;
-      box-shadow: 0 4px 0 #bae6fd, 0 8px 20px rgba(14, 116, 144, 0.12);
+      box-shadow: 0 4px 0 #bae6fd, 0 8px 20px rgba(14, 116, 144, 0.14);
     }
     .card {
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(240, 249, 255, 0.92) 100%);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0%, rgba(240, 249, 255, 0.93) 100%);
       border: 2px solid #7dd3fc;
       box-shadow: 0 4px 0 #cbe8f8, 0 6px 16px rgba(15, 41, 66, 0.06);
       border-radius: 12px;
@@ -98,7 +94,7 @@
       padding: 6px 9px;
       border-radius: 7px;
       border: 1px solid #7dd3fc;
-      background: rgba(240, 249, 255, 0.95);
+      background: rgba(240, 249, 255, 0.96);
       color: #0c3559;
       font-size: 13px;
       font-weight: 800;
@@ -125,7 +121,7 @@
       white-space: nowrap;
     }
     .kpi {
-      background: rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.94);
       border: 1px solid #bae6fd;
       border-radius: 8px;
       padding: 7px 9px;
@@ -135,14 +131,14 @@
     .kpi .pnl-line { font-size: 16px; font-weight: 800; line-height: 1.25; }
     .kpi .base-line { font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
     .summary-banner {
-      background: linear-gradient(135deg, rgba(224, 242, 254, 0.95) 0%, rgba(255, 255, 255, 0.95) 100%);
+      background: linear-gradient(135deg, rgba(224, 242, 254, 0.96) 0%, rgba(255, 255, 255, 0.96) 100%);
       border: 1px solid #7dd3fc;
       border-radius: 9px;
       padding: 12px;
       margin-bottom: 10px;
     }
     .mini-strip {
-      background: rgba(240, 249, 255, 0.95);
+      background: rgba(240, 249, 255, 0.96);
       border: 1px solid #7dd3fc;
       border-radius: 7px;
       padding: 8px 10px;
@@ -150,19 +146,25 @@
       font-weight: 800;
       color: #0369a1;
     }
-    .tabs {
-      position: fixed; left: 0; right: 0; bottom: 0;
-      display: grid; grid-template-columns: repeat(5, 1fr);
-      background: linear-gradient(180deg, rgba(240, 249, 255, 0.97) 0%, rgba(219, 239, 252, 0.99) 100%);
+    nav.tabs {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      background: linear-gradient(180deg, rgba(240, 249, 255, 0.98) 0%, rgba(219, 239, 252, 0.99) 100%);
       border-top: 2px solid #7dd3fc;
       backdrop-filter: blur(10px);
       padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+      box-shadow: 0 -4px 14px rgba(15, 41, 66, 0.08);
     }
-    .tabs button {
+    nav.tabs button {
       border: 0; background: transparent; padding: 8px 2px;
       font-size: 12px; font-weight: 800; color: #1e4d73; border-radius: 7px;
     }
-    .tabs button.active { background: #0284c7; color: #ffffff; box-shadow: 0 2px 0 #0369a1; }
+    nav.tabs button.active { background: #0284c7; color: #ffffff; box-shadow: 0 2px 0 #0369a1; }
     button.primary {
       background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
       color: #ffffff;
@@ -194,6 +196,7 @@
     .asset-item {
       border-bottom: 1px dashed #93c5fd; padding: 12px 0;
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      cursor: pointer;
     }
     .asset-item:last-child { border-bottom: 0; }
     .up { color: var(--up); font-weight: 800; }
@@ -221,9 +224,14 @@
     .zone-low { background: #ecfdf5; color: #047857; border-color: #34d399; }
     .zone-mid { background: #f0f9ff; color: #0369a1; border-color: #7dd3fc; }
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(15, 41, 66, 0.45);
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(15, 41, 66, 0.48);
       backdrop-filter: blur(3px);
-      display: flex; align-items: center; justify-content: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       padding: 14px;
     }
     .modal-card {
@@ -232,6 +240,8 @@
       border: 2px solid #38bdf8;
       box-shadow: 0 6px 0 #bae6fd; border-radius: 12px; padding: 16px;
       color: var(--text);
+      max-height: 88vh;
+      overflow: auto;
     }
     .hidden { display: none !important; }
   </style>
@@ -239,251 +249,254 @@
 <body>
   <canvas id="snowCanvas" aria-hidden="true"></canvas>
 
-  <div class="card sticky-header">
-    <div class="row">
-      <div class="hero-left">
-        <div class="avatar-box" id="avatarBox" aria-label="案内キャラ">
-          <img id="avatarImg" alt="案内キャラ" style="display:none;" />
-          <svg id="blockChar" viewBox="0 0 16 16" width="36" height="36" shape-rendering="crispEdges" style="display:block;">
-            <rect x="4" y="1" width="8" height="3" fill="#0284c7" />
-            <rect x="3" y="4" width="10" height="1" fill="#e0f2fe" />
-            <rect x="3" y="5" width="10" height="9" fill="#f4c29f" />
-            <rect x="4" y="7" width="2" height="2" fill="#0f2942" />
-            <rect x="10" y="7" width="2" height="2" fill="#0f2942" />
-            <rect id="charMouth" x="6" y="11" width="4" height="1" fill="#0f2942" />
-            <rect id="charCheekL" x="3" y="9" width="1" height="1" fill="#fb7185" opacity="0" />
-            <rect id="charCheekR" x="12" y="9" width="1" height="1" fill="#fb7185" opacity="0" />
-          </svg>
-        </div>
-        <div style="min-width:0;">
-          <div class="date-badge" id="currentDate">2026-12-23</div>
-          <div class="sub" id="charMoodText">ゼロからスタート！</div>
-        </div>
-      </div>
-      <button class="secondary" id="nextStepBtn">次の日へ ▶</button>
-    </div>
-    <div class="news" id="newsBox">❄ ゼロからスタート！</div>
-    <div class="grid-2">
-      <div class="kpi">
-        <div class="sub">総資産</div>
-        <div class="val" id="totalAssets">¥0</div>
-      </div>
-      <div class="kpi">
-        <div class="pnl-line" id="laborPnlVal">¥0</div>
-        <div class="base-line" id="laborBaseText">基準：¥0</div>
-      </div>
-      <div class="kpi"><div class="sub">手元現金</div><div class="val" id="cashVal">¥0</div></div>
-      <div class="kpi"><div class="sub">銀行預金</div><div class="val" id="depositVal">¥0</div></div>
-    </div>
-  </div>
-
-  <!-- タブ1: 市場 -->
-  <section id="tab-market" class="card">
-    <div class="row" style="margin-bottom:6px;">
-      <strong style="font-size:16px;color:#0c3559;">❄ 市場（高値圏・安値圏・配当率）</strong>
-      <span class="sub">18歩配当 / 3/19・6/18・9/17・12/17ボーナス</span>
-    </div>
-    <div id="marketList"></div>
-  </section>
-
-  <!-- タブ2: 保有 -->
-  <section id="tab-holdings" class="hidden">
-    <div class="card">
-      <div class="summary-banner">
-        <div class="row">
-          <strong style="font-size:16px;color:#0c3559;">ポジションサマリ</strong>
-          <span class="lead" id="holdingsSummary">評価額 ¥0</span>
-        </div>
-        <div class="grid-3">
-          <div class="kpi">
-            <div class="sub">建玉数</div>
-            <div class="val" id="posCountVal">0件</div>
+  <div class="app-shell">
+    <div class="card sticky-header">
+      <div class="row">
+        <div class="hero-left">
+          <div class="avatar-box" id="avatarBox" aria-label="案内キャラ">
+            <img id="avatarImg" alt="案内キャラ" style="display:none;" />
+            <svg id="blockChar" viewBox="0 0 16 16" width="36" height="36" shape-rendering="crispEdges" style="display:block;">
+              <rect x="4" y="1" width="8" height="3" fill="#0284c7" />
+              <rect x="3" y="4" width="10" height="1" fill="#e0f2fe" />
+              <rect x="3" y="5" width="10" height="9" fill="#f4c29f" />
+              <rect x="4" y="7" width="2" height="2" fill="#0f2942" />
+              <rect x="10" y="7" width="2" height="2" fill="#0f2942" />
+              <rect id="charMouth" x="6" y="11" width="4" height="1" fill="#0f2942" />
+              <rect id="charCheekL" x="3" y="9" width="1" height="1" fill="#fb7185" opacity="0" />
+              <rect id="charCheekR" x="12" y="9" width="1" height="1" fill="#fb7185" opacity="0" />
+            </svg>
           </div>
+          <div style="min-width:0;">
+            <div class="date-badge" id="currentDate">2026-12-23</div>
+            <div class="sub" id="charMoodText">ゼロからスタート！</div>
+          </div>
+        </div>
+        <button class="secondary" id="nextStepBtn">次の日へ ▶</button>
+      </div>
+      <div class="news" id="newsBox">❄ ゼロからスタート！</div>
+      <div class="grid-2">
+        <div class="kpi">
+          <div class="sub">総資産</div>
+          <div class="val" id="totalAssets">¥0</div>
+        </div>
+        <div class="kpi">
+          <div class="pnl-line" id="laborPnlVal">¥0</div>
+          <div class="base-line" id="laborBaseText">基準：¥0</div>
+        </div>
+        <div class="kpi"><div class="sub">手元現金</div><div class="val" id="cashVal">¥0</div></div>
+        <div class="kpi"><div class="sub">銀行預金</div><div class="val" id="depositVal">¥0</div></div>
+      </div>
+    </div>
+
+    <!-- タブ1: 市場 -->
+    <section id="tab-market" class="card">
+      <div class="row" style="margin-bottom:6px;">
+        <strong style="font-size:16px;color:#0c3559;">❄ 市場（タップで詳細ポップアップ）</strong>
+        <span class="sub">18歩配当 / 3/19・6/18・9/17・12/17ボーナス</span>
+      </div>
+      <div id="marketList"></div>
+    </section>
+
+    <!-- タブ2: 保有 -->
+    <section id="tab-holdings" class="hidden">
+      <div class="card">
+        <div class="summary-banner">
+          <div class="row">
+            <strong style="font-size:16px;color:#0c3559;">ポジションサマリ</strong>
+            <span class="lead" id="holdingsSummary">評価額 ¥0</span>
+          </div>
+          <div class="grid-3">
+            <div class="kpi">
+              <div class="sub">建玉数</div>
+              <div class="val" id="posCountVal">0件</div>
+            </div>
+            <div class="kpi">
+              <div class="sub">取得総額</div>
+              <div class="val" id="posCostVal">¥0</div>
+            </div>
+            <div class="kpi">
+              <div class="sub">評価損益</div>
+              <div class="val" id="posPnlVal">¥0</div>
+            </div>
+          </div>
+        </div>
+        <div id="fxHoldingCard" class="kpi" style="margin-bottom:10px;"></div>
+        <div id="holdingsList"></div>
+      </div>
+      <div class="card">
+        <strong style="font-size:16px;color:#0c3559;">取引・配当履歴</strong>
+        <div class="log" id="tradeLogList" style="margin-top:8px;"></div>
+      </div>
+      <div class="card">
+        <div class="row">
+          <strong style="font-size:16px;color:#0c3559;">労働・ボーナス履歴</strong>
+          <span class="sub" id="laborTotalText">累計 ¥0</span>
+        </div>
+        <div class="log" id="laborLogList" style="margin-top:8px;"></div>
+      </div>
+    </section>
+
+    <!-- タブ3: 売買・FX別口座 -->
+    <section id="tab-trade" class="card hidden">
+      <strong style="font-size:16px;color:#0c3559;">株・インデックス売買（数量指定）</strong>
+      <div class="stack" style="margin-top:8px;">
+        <select id="tradeSymbol"></select>
+        <div class="grid-2">
+          <input type="number" id="tradeUnits" min="0.01" step="0.1" value="1" placeholder="口数/株数" />
+          <button class="secondary" id="openChartFromTradeBtn">足種チャートを見る</button>
+        </div>
+        <div class="lead" id="tradePreview">単価 ¥0 × 1 = ¥0（保有: 0）</div>
+        <div class="grid-2">
+          <button class="primary" id="buyBtn">買う（確認へ）</button>
+          <button class="secondary" id="sellBtn">売る（確認へ）</button>
+        </div>
+      </div>
+
+      <hr id="fxSectionAnchor" style="margin:14px 0; border:0; border-top:1px dashed #7dd3fc;" />
+      <strong style="font-size:16px;color:#0c3559;">FX別口座（評価損益・ロスカット100%未満）</strong>
+
+      <div class="summary-banner" style="margin-top:8px;">
+        <div class="grid-3" style="margin-top:0;">
           <div class="kpi">
-            <div class="sub">取得総額</div>
-            <div class="val" id="posCostVal">¥0</div>
+            <div class="sub">FX口座残高</div>
+            <div class="val" id="fxBalanceVal">¥0</div>
           </div>
           <div class="kpi">
             <div class="sub">評価損益</div>
-            <div class="val" id="posPnlVal">¥0</div>
+            <div class="val" id="fxUnrealizedVal">¥0</div>
+          </div>
+          <div class="kpi">
+            <div class="sub">証拠金維持率</div>
+            <div class="val" id="fxMarginRatioVal">-</div>
           </div>
         </div>
-      </div>
-      <div id="fxHoldingCard" class="kpi" style="margin-bottom:10px;"></div>
-      <div id="holdingsList"></div>
-    </div>
-    <div class="card">
-      <strong style="font-size:16px;color:#0c3559;">取引・配当履歴</strong>
-      <div class="log" id="tradeLogList" style="margin-top:8px;"></div>
-    </div>
-    <div class="card">
-      <div class="row">
-        <strong style="font-size:16px;color:#0c3559;">労働・ボーナス履歴</strong>
-        <span class="sub" id="laborTotalText">累計 ¥0</span>
-      </div>
-      <div class="log" id="laborLogList" style="margin-top:8px;"></div>
-    </div>
-  </section>
-
-  <!-- タブ3: 売買・FX別口座 -->
-  <section id="tab-trade" class="card hidden">
-    <strong style="font-size:16px;color:#0c3559;">株・インデックス売買（数量指定）</strong>
-    <div class="stack" style="margin-top:8px;">
-      <select id="tradeSymbol"></select>
-      <div class="grid-2">
-        <input type="number" id="tradeUnits" min="0.01" step="0.1" value="1" placeholder="口数/株数" />
-        <button class="secondary" id="openChartFromTradeBtn">足種チャートを見る</button>
-      </div>
-      <div class="lead" id="tradePreview">単価 ¥0 × 1 = ¥0（保有: 0）</div>
-      <div class="grid-2">
-        <button class="primary" id="buyBtn">買う（確認へ）</button>
-        <button class="secondary" id="sellBtn">売る（確認へ）</button>
-      </div>
-    </div>
-
-    <hr id="fxSectionAnchor" style="margin:14px 0; border:0; border-top:1px dashed #7dd3fc;" />
-    <strong style="font-size:16px;color:#0c3559;">FX別口座（評価損益・ロスカット100%未満）</strong>
-
-    <div class="summary-banner" style="margin-top:8px;">
-      <div class="grid-3" style="margin-top:0;">
-        <div class="kpi">
-          <div class="sub">FX口座残高</div>
-          <div class="val" id="fxBalanceVal">¥0</div>
-        </div>
-        <div class="kpi">
-          <div class="sub">評価損益</div>
-          <div class="val" id="fxUnrealizedVal">¥0</div>
-        </div>
-        <div class="kpi">
-          <div class="sub">証拠金維持率</div>
-          <div class="val" id="fxMarginRatioVal">-</div>
+        <div class="fx-transfer-row">
+          <input type="number" id="fxTransferAmt" min="1" step="10" value="100" placeholder="振替額（円）" />
+          <button class="primary" id="fxDepositBtn">FXへ入金</button>
+          <button class="secondary" id="fxWithdrawBtn">FXから出金</button>
         </div>
       </div>
-      <div class="fx-transfer-row">
-        <input type="number" id="fxTransferAmt" min="1" step="10" value="100" placeholder="振替額（円）" />
-        <button class="primary" id="fxDepositBtn">FXへ入金</button>
-        <button class="secondary" id="fxWithdrawBtn">FXから出金</button>
-      </div>
-    </div>
 
-    <div class="stack">
-      <div class="lead" id="fxPosInfo">建玉なし</div>
-      <div class="row">
-        <input type="number" id="fxUnits" min="0.01" step="0.1" value="1" placeholder="数量（USD）" />
-        <div class="pill" style="white-space:nowrap;padding:6px 10px;">最大25倍</div>
-      </div>
-      <div class="lead" id="fxPreview">追加後維持率: -</div>
-      <div class="row">
-        <div class="lead">現在レート: <strong id="fxTickPrice">-</strong></div>
-        <div class="sub" id="fxTickCount">0 / 20</div>
-      </div>
-      <div class="mini-strip" id="fxLockStatus">本日のFXチャート枠: 残り20回</div>
-      <svg id="fxChart" viewBox="0 0 320 90" style="width:100%;height:96px;background:#f0f9ff;border:1px solid #38bdf8;border-radius:7px;">
-        <line x1="8" y1="45" x2="312" y2="45" stroke="#93c5fd" stroke-dasharray="4 4" />
-        <polyline id="fxLine" fill="none" stroke="#0284c7" stroke-width="2.5" points="" />
-      </svg>
-      <div class="grid-2">
-        <button class="secondary" id="fxTickOnceBtn">1回動かす</button>
-        <button class="secondary" id="fxAutoBtn">自動（20回）</button>
-      </div>
-      <div class="grid-2">
-        <button class="primary" id="fxLongBtn">買う / 追加買い</button>
-        <button class="secondary" id="fxCloseBtn">すべて決済</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- タブ4: 預金通帳 -->
-  <section id="tab-bank" class="card hidden">
-    <strong style="font-size:16px;color:#0c3559;">銀行預金（生活防衛資金・18歩決算）</strong>
-    <div class="grid-2" style="margin-top:8px;">
-      <input type="number" id="bankAmount" min="1" step="10" value="50" />
-      <div class="grid-2" style="margin-top:0;">
-        <button class="primary" id="depBtn">預ける</button>
-        <button class="secondary" id="wdBtn">引き出す</button>
-      </div>
-    </div>
-    <hr style="margin:14px 0; border:0; border-top:1px dashed #7dd3fc;" />
-    <strong style="font-size:16px;color:#0c3559;">預金通帳（入出金・利息履歴）</strong>
-    <div class="log" id="bankLogList" style="margin-top:8px;"></div>
-    <div class="mini-strip" id="accruedInterestText" style="margin-top:8px;">次回決算（18歩ごと）までの見込み利息: ¥0.00</div>
-  </section>
-
-  <!-- タブ5: 親管理 -->
-  <section id="tab-parent" class="hidden">
-    <div class="card">
-      <div id="parentLockBox" class="stack">
-        <strong style="color:#0c3559;">親用管理画面（PINロック）</strong>
-        <input type="password" id="pinInput" inputmode="numeric" placeholder="PINを入力" />
-        <button class="primary" id="unlockBtn">ロック解除</button>
-      </div>
-      <div id="parentPanel" class="stack hidden">
-        <div class="mini-strip" id="parentQuickStatus">日付: 2026-12-23 ／ 現金: ¥0 ／ 基準: ¥0</div>
-        <strong>時間軸の前後操作（キャッチアップ・調整用）</strong>
+      <div class="stack">
+        <div class="lead" id="fxPosInfo">建玉なし</div>
+        <div class="row">
+          <input type="number" id="fxUnits" min="0.01" step="0.1" value="1" placeholder="数量（USD）" />
+          <div class="pill" style="white-space:nowrap;padding:6px 10px;">最大25倍</div>
+        </div>
+        <div class="lead" id="fxPreview">追加後維持率: -</div>
+        <div class="row">
+          <div class="lead">現在レート: <strong id="fxTickPrice">-</strong></div>
+          <div class="sub" id="fxTickCount">0 / 20</div>
+        </div>
+        <div class="mini-strip" id="fxLockStatus">本日のFXチャート枠: 残り20回</div>
+        <svg id="fxChart" viewBox="0 0 320 90" style="width:100%;height:96px;background:#f0f9ff;border:1px solid #38bdf8;border-radius:7px;">
+          <line x1="8" y1="45" x2="312" y2="45" stroke="#93c5fd" stroke-dasharray="4 4" />
+          <polyline id="fxLine" fill="none" stroke="#0284c7" stroke-width="2.5" points="" />
+        </svg>
         <div class="grid-2">
-          <button class="secondary" id="parentPrevBtn">◀ 1ステップ戻す</button>
-          <button class="secondary" id="parentNextBtn">1ステップ進める ▶</button>
+          <button class="secondary" id="fxTickOnceBtn">1回動かす</button>
+          <button class="secondary" id="fxAutoBtn">自動（20回）</button>
         </div>
         <div class="grid-2">
-          <button class="secondary" id="resetDailyLimitBtn">今日の進行枠をリセット</button>
-          <button class="secondary" id="resetFxLockBtn">今日のFX 20回ロックを解除</button>
+          <button class="primary" id="fxLongBtn">買う / 追加買い</button>
+          <button class="secondary" id="fxCloseBtn">すべて決済</button>
         </div>
-        <div class="sub" id="dailyStatusText">本日の子ども進行: 未実行</div>
-        <div class="sub" id="stepRangeText">ステップ: 0 / 0</div>
-        <hr style="margin:8px 0; border:0; border-top:1px dashed #7dd3fc;" />
-        <strong>毎日のお手伝い付与</strong>
-        <div class="grid-3" style="margin-top:4px;">
-          <button class="chore-btn" id="choreBathCleanBtn">＋ 風呂掃除<br>¥10</button>
-          <button class="chore-btn" id="choreBathTidyBtn">＋ 風呂片付<br>¥5</button>
-          <button class="chore-btn" id="choreTrashBtn">＋ ゴミ捨て<br>¥10</button>
+      </div>
+    </section>
+
+    <!-- タブ4: 預金通帳 -->
+    <section id="tab-bank" class="card hidden">
+      <strong style="font-size:16px;color:#0c3559;">銀行預金（生活防衛資金・18歩決算）</strong>
+      <div class="grid-2" style="margin-top:8px;">
+        <input type="number" id="bankAmount" min="1" step="10" value="50" />
+        <div class="grid-2" style="margin-top:0;">
+          <button class="primary" id="depBtn">預ける</button>
+          <button class="secondary" id="wdBtn">引き出す</button>
         </div>
-        <hr style="margin:8px 0; border:0; border-top:1px dashed #7dd3fc;" />
-        <strong>自由付与 / 自由払い（金額指定＋／−）</strong>
-        <div class="kpi" style="margin-top:4px;">
+      </div>
+      <hr style="margin:14px 0; border:0; border-top:1px dashed #7dd3fc;" />
+      <strong style="font-size:16px;color:#0c3559;">預金通帳（入出金・利息履歴）</strong>
+      <div class="log" id="bankLogList" style="margin-top:8px;"></div>
+      <div class="mini-strip" id="accruedInterestText" style="margin-top:8px;">次回決算（18歩ごと）までの見込み利息: ¥0.00</div>
+    </section>
+
+    <!-- タブ5: 親管理 -->
+    <section id="tab-parent" class="hidden">
+      <div class="card">
+        <div id="parentLockBox" class="stack">
+          <strong style="color:#0c3559;">親用管理画面（PINロック）</strong>
+          <input type="password" id="pinInput" inputmode="numeric" placeholder="PINを入力" />
+          <button class="primary" id="unlockBtn">ロック解除</button>
+        </div>
+        <div id="parentPanel" class="stack hidden">
+          <div class="mini-strip" id="parentQuickStatus">日付: 2026-12-23 ／ 現金: ¥0 ／ 基準: ¥0</div>
+          <strong>時間軸の前後操作（キャッチアップ・調整用）</strong>
           <div class="grid-2">
-            <input type="text" id="customLaborLabel" placeholder="メモ（任意・例：お手伝い）" />
-            <input type="number" id="customLaborAmt" min="1" step="1" placeholder="金額（円）" />
+            <button class="secondary" id="parentPrevBtn">◀ 1ステップ戻す</button>
+            <button class="secondary" id="parentNextBtn">1ステップ進める ▶</button>
           </div>
-          <div class="grid-2" style="margin-top:6px;">
-            <button class="primary" id="customLaborPlusBtn">＋ 自由付与</button>
-            <button class="secondary" id="customLaborMinusBtn" style="color:#b91c1c;">− 自由払い</button>
+          <div class="grid-2">
+            <button class="secondary" id="resetDailyLimitBtn">今日の進行枠をリセット</button>
+            <button class="secondary" id="resetFxLockBtn">今日のFX 20回ロックを解除</button>
           </div>
+          <div class="sub" id="dailyStatusText">本日の子ども進行: 未実行</div>
+          <div class="sub" id="stepRangeText">ステップ: 0 / 0</div>
+          <hr style="margin:8px 0; border:0; border-top:1px dashed #7dd3fc;" />
+          <strong>毎日のお手伝い付与</strong>
+          <div class="grid-3" style="margin-top:4px;">
+            <button class="chore-btn" id="choreBathCleanBtn">＋ 風呂掃除<br>¥10</button>
+            <button class="chore-btn" id="choreBathTidyBtn">＋ 風呂片付<br>¥5</button>
+            <button class="chore-btn" id="choreTrashBtn">＋ ゴミ捨て<br>¥10</button>
+          </div>
+          <hr style="margin:8px 0; border:0; border-top:1px dashed #7dd3fc;" />
+          <strong>自由付与 / 自由払い（金額指定＋／−）</strong>
+          <div class="kpi" style="margin-top:4px;">
+            <div class="grid-2">
+              <input type="text" id="customLaborLabel" placeholder="メモ（任意・例：お手伝い）" />
+              <input type="number" id="customLaborAmt" min="1" step="1" placeholder="金額（円）" />
+            </div>
+            <div class="grid-2" style="margin-top:6px;">
+              <button class="primary" id="customLaborPlusBtn">＋ 自由付与</button>
+              <button class="secondary" id="customLaborMinusBtn" style="color:#b91c1c;">− 自由払い</button>
+            </div>
+          </div>
+          <div class="sub">定期自動ボーナス: 毎年 3/19・6/18・9/17・12/17 に +¥350</div>
+          <hr style="margin:8px 0; border:0; border-top:1px dashed #7dd3fc;" />
+          <strong>キャラの顔写真設定</strong>
+          <label class="sub">写真フォルダから息子の写真を選択（保存されます）</label>
+          <input type="file" id="avatarInput" accept="image/*" />
+          <button class="secondary" id="clearAvatarBtn">写真を外してブロックキャラに戻す</button>
+          <hr style="margin:8px 0; border:0; border-top:1px dashed #7dd3fc;" />
+          <strong>セーブデータ書き出し・貼り付け復元</strong>
+          <div class="grid-2">
+            <button class="secondary" id="showBackupBtn">JSONを表示</button>
+            <button class="secondary" id="copyBackupBtn">JSONをコピー</button>
+          </div>
+          <textarea id="backupBox" placeholder="「JSONを表示」で書き出し、またはメモからコピーしたJSONをここに貼り付けて「枠内のJSONを復元」を押してください。"></textarea>
+          <div class="grid-2">
+            <button class="primary" id="importPasteBtn">枠内のJSONを復元</button>
+            <button class="secondary" id="clearBackupBoxBtn">枠をクリア</button>
+          </div>
+          <label class="sub">外部JSON読み込み（ファイル選択）</label>
+          <input type="file" id="jsonImportInput" accept=".json,application/json,text/plain,*/*" />
+          <button class="secondary" id="resetBtn" style="color:#b91c1c;">最初からやり直す</button>
         </div>
-        <div class="sub">定期自動ボーナス: 毎年 3/19・6/18・9/17・12/17 に +¥350</div>
-        <hr style="margin:8px 0; border:0; border-top:1px dashed #7dd3fc;" />
-        <strong>キャラの顔写真設定</strong>
-        <label class="sub">写真フォルダから息子の写真を選択（保存されます）</label>
-        <input type="file" id="avatarInput" accept="image/*" />
-        <button class="secondary" id="clearAvatarBtn">写真を外してブロックキャラに戻す</button>
-        <hr style="margin:8px 0; border:0; border-top:1px dashed #7dd3fc;" />
-        <strong>セーブデータ書き出し・貼り付け復元</strong>
-        <div class="grid-2">
-          <button class="secondary" id="showBackupBtn">JSONを表示</button>
-          <button class="secondary" id="copyBackupBtn">JSONをコピー</button>
-        </div>
-        <textarea id="backupBox" placeholder="「JSONを表示」で書き出し、またはメモからコピーしたJSONをここに貼り付けて「枠内のJSONを復元」を押してください。"></textarea>
-        <div class="grid-2">
-          <button class="primary" id="importPasteBtn">枠内のJSONを復元</button>
-          <button class="secondary" id="clearBackupBoxBtn">枠をクリア</button>
-        </div>
-        <label class="sub">外部JSON読み込み（ファイル選択）</label>
-        <input type="file" id="jsonImportInput" accept=".json,application/json,text/plain,*/*" />
-        <button class="secondary" id="resetBtn" style="color:#b91c1c;">最初からやり直す</button>
       </div>
-    </div>
-    <div class="card">
-      <strong style="font-size:16px;color:#0c3559;">イベント履歴</strong>
-      <div class="log" id="eventLogList" style="margin-top:8px;"></div>
-    </div>
-  </section>
+      <div class="card">
+        <strong style="font-size:16px;color:#0c3559;">イベント履歴</strong>
+        <div class="log" id="eventLogList" style="margin-top:8px;"></div>
+      </div>
+    </section>
+  </div>
 
-  <!-- チャートモーダル -->
+  <!-- 市場銘柄ポップアップ -->
   <div id="chartModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card stack">
       <div class="row">
         <strong id="chartTitle" style="font-size:17px;color:#0c3559;">銘柄チャート</strong>
         <button class="secondary" id="closeChartBtn">閉じる</button>
       </div>
+      <div id="chartMeta" class="kpi" style="font-size:13px;line-height:1.5;"></div>
       <div class="grid-3" style="margin-top:0;">
         <button class="tf-btn active" data-tf="monthly">月足（長期）</button>
         <button class="tf-btn" data-tf="daily">日足（中期）</button>
@@ -499,11 +512,11 @@
     </div>
   </div>
 
-  <!-- 確認モーダル -->
+  <!-- 再確認ポップアップ -->
   <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card stack">
       <strong id="confirmTitle" style="font-size:17px;color:#0c3559;">実行の確認</strong>
-      <div id="confirmBody" class="kpi" style="line-height:1.6;font-size:14px;"></div>
+      <div id="confirmBody" class="kpi" style="line-height:1.65;font-size:14px;"></div>
       <div class="grid-2">
         <button class="primary" id="confirmYesBtn">はい（実行する）</button>
         <button class="secondary" id="confirmNoBtn">いいえ（やめる）</button>
@@ -511,7 +524,7 @@
     </div>
   </div>
 
-  <!-- 通知ポップアップモーダル -->
+  <!-- 通知ポップアップ -->
   <div id="noticeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card stack">
       <strong id="noticeTitle" style="font-size:18px;color:#0c3559;">お知らせ</strong>
@@ -534,12 +547,13 @@
       if (!canvas) return;
       const ctx = canvas.getContext("2d");
       let w = 0, h = 0;
-      const flakes = Array.from({ length: 42 }, (_, i) => ({
+      const flakes = Array.from({ length: 48 }, (_, i) => ({
         x: Math.random(),
         y: Math.random(),
-        r: 1.6 + (i % 3) * 1.2,
-        vy: 0.00048 + (i % 4) * 0.00018,
-        drift: (Math.random() - 0.5) * 0.00035,
+        r: 1.5 + (i % 4) * 1.15,
+        vy: 0.00042 + (i % 5) * 0.00016,
+        swayAmp: 0.00035 + (i % 3) * 0.00022,
+        swaySpeed: 0.0008 + (i % 4) * 0.00035,
         phase: Math.random() * Math.PI * 2,
         alpha: 0.55 + (i % 4) * 0.12
       }));
@@ -555,16 +569,17 @@
       window.addEventListener("resize", resize);
       function tickSnow(t) {
         ctx.clearRect(0, 0, w, h);
+        const gust = Math.sin(t * 0.00035) * 0.00025;
         for (const f of flakes) {
           f.y += f.vy;
-          f.x += f.drift + Math.sin(t * 0.001 + f.phase) * 0.00018;
-          if (f.y > 1.03) { f.y = -0.03; f.x = Math.random(); }
-          if (f.x > 1.03) f.x = -0.03;
-          if (f.x < -0.03) f.x = 1.03;
+          f.x += Math.sin(t * f.swaySpeed + f.phase) * f.swayAmp + gust;
+          if (f.y > 1.04) { f.y = -0.04; f.x = Math.random(); }
+          if (f.x > 1.04) f.x = -0.04;
+          if (f.x < -0.04) f.x = 1.04;
           ctx.beginPath();
           ctx.arc(f.x * w, f.y * h, f.r, 0, Math.PI * 2);
           ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
-          ctx.shadowColor = "rgba(14, 116, 144, 0.25)";
+          ctx.shadowColor = "rgba(14, 116, 144, 0.22)";
           ctx.shadowBlur = 3;
           ctx.fill();
         }
@@ -704,12 +719,7 @@
 
     function createFreshFxSession(stepIdx) {
       const baseFx = Number(market.prices[stepIdx]?.USDJPY ?? 105);
-      return {
-        stepIdx,
-        ticks: [baseFx],
-        tickStep: 0,
-        completed: false
-      };
+      return { stepIdx, ticks: [baseFx], tickStep: 0, completed: false };
     }
 
     function normalizeFxSession(raw, stepIdx) {
@@ -729,14 +739,12 @@
     function defaultState() {
       return {
         idx: 1, lastChildStepDate: "", cash: 0, deposit: 0,
-        accruedInterest: 0,
-        laborBase: INITIAL_LABOR_BASE,
+        accruedInterest: 0, laborBase: INITIAL_LABOR_BASE,
         dividendRates: createDefaultDividendRates(),
         positions: {}, avgCosts: {},
         fxAccount: { balance: 0, position: null },
         fxSession: createFreshFxSession(1),
-        paidBonusDates: [],
-        pendingNotices: [],
+        paidBonusDates: [], pendingNotices: [],
         tradeLogs: [], bankLogs: [], laborLogs: [],
         eventLogs: [{ date: "2026-12-22", text: "ゼロからスタートしました。", amountText: "" }]
       };
@@ -925,9 +933,7 @@
           pushLog("trade", `【配当金】${a.name}（${rate.toFixed(1)}%）`, `+¥${payout.toFixed(2)}`);
         }
       });
-      if (totalDiv > 0) {
-        pushLog("event", `配当金入金（18歩周期）：合計 +¥${totalDiv.toFixed(2)}`);
-      }
+      if (totalDiv > 0) pushLog("event", `配当金入金（18歩周期）：合計 +¥${totalDiv.toFixed(2)}`);
       return totalDiv;
     }
 
@@ -962,10 +968,7 @@
       const currentRatio = (pos && (pos.units * curFx) / MAX_LEVERAGE_CAP > 0)
         ? (equity / ((pos.units * curFx) / MAX_LEVERAGE_CAP)) * 100
         : null;
-      return {
-        balance: acc.balance, unrealized, equity, notional,
-        effLeverage, requiredMargin, ratio, currentRatio, pos, units
-      };
+      return { balance: acc.balance, unrealized, equity, notional, effLeverage, requiredMargin, ratio, currentRatio, pos, units };
     }
 
     function checkLossCut() {
@@ -1051,8 +1054,17 @@
     function openChartModal(id) {
       activeChartAssetId = id;
       const asset = ASSETS.find(a => a.id === id) || ASSETS[0];
-      const divText = asset.maxDiv > 0 ? ` ／ 配当率 ${getDividendRate(id).toFixed(1)}%` : "";
-      document.getElementById("chartTitle").textContent = `${asset.name}（${asset.kind}${divText}）`;
+      const info = getRangeInfo(id, 60);
+      const rate = getDividendRate(id);
+      const qty = state.positions[id] || 0;
+      const avg = state.avgCosts[id] || info.cur;
+      document.getElementById("chartTitle").textContent = `${asset.name}（${asset.kind}）`;
+      document.getElementById("chartMeta").innerHTML = [
+        `現在値: <strong>¥${info.cur.toFixed(2)}</strong> ／ ゾーン: <strong>${info.label}（${Math.round(info.pctPos)}%）</strong>`,
+        id === "USDJPY"
+          ? `配当率: 対象外（FX基準レート）`
+          : `配当率: <strong>${asset.maxDiv > 0 ? `${rate.toFixed(1)}%` : "なし"}</strong> ／ 保有: <strong>${qty.toFixed(2)}</strong>（取得平均 ¥${avg.toFixed(2)}）`
+      ].join("<br>");
       document.getElementById("goTradeFromChartBtn").textContent =
         id === "USDJPY" ? "FX売買画面へ進む" : "この銘柄を売買画面で選ぶ";
       renderDetailChart();
@@ -1251,9 +1263,7 @@
           const stepInterest = (state.deposit * ANNUAL_DEPOSIT_RATE) / PAYOUT_INTERVAL_STEPS;
           state.accruedInterest = +((state.accruedInterest || 0) + stepInterest).toFixed(4);
         }
-        if (state.idx > 0 && state.idx % DIV_REVIEW_INTERVAL_STEPS === 0) {
-          reviewDividendRates();
-        }
+        if (state.idx > 0 && state.idx % DIV_REVIEW_INTERVAL_STEPS === 0) reviewDividendRates();
         if (state.idx > 0 && state.idx % PAYOUT_INTERVAL_STEPS === 0) {
           let interestPayout = 0;
           if (state.accruedInterest >= 0.01) {
@@ -1479,9 +1489,9 @@
     }
 
     function switchTab(name) {
-      document.querySelectorAll("section").forEach(s => s.classList.add("hidden"));
+      document.querySelectorAll(".app-shell > section").forEach(s => s.classList.add("hidden"));
       document.getElementById(`tab-${name}`).classList.remove("hidden");
-      document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+      document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
       window.scrollTo({ top: 0, behavior: "instant" });
       if (name === "trade") {
         requestAnimationFrame(() => {
@@ -1499,7 +1509,7 @@
       opt.value = a.id; opt.textContent = `${a.name}（${a.kind}${rateTag}）`;
       sel.appendChild(opt);
     });
-    document.querySelectorAll(".tabs button").forEach(b => { b.onclick = () => switchTab(b.dataset.tab); });
+    document.querySelectorAll("nav.tabs button").forEach(b => { b.onclick = () => switchTab(b.dataset.tab); });
 
     document.querySelectorAll(".tf-btn").forEach(btn => {
       btn.onclick = () => { activeTimeframe = btn.dataset.tf; renderDetailChart(); };
@@ -1576,7 +1586,7 @@
       const id = sel.value, units = Number(document.getElementById("tradeUnits").value || 0), p = unitPrice(id), cost = p * units;
       if (units <= 0 || cost > state.cash) return alert("現金が足りません");
       const name = ASSETS.find(a => a.id === id)?.name || id;
-      openConfirmModal("買い注文の確認", [
+      openConfirmModal("買い注文の再確認", [
         `銘柄: <strong>${name}</strong>`,
         `数量: <strong>${units}</strong> ／ 単価: ¥${p.toFixed(2)}`,
         `支払金額: <strong>¥${cost.toFixed(1)}</strong>`,
@@ -1593,7 +1603,7 @@
       const id = sel.value, units = Number(document.getElementById("tradeUnits").value || 0), qty = state.positions[id] || 0;
       if (units <= 0 || units > qty) return alert("保有数が足りません");
       const p = unitPrice(id), gain = p * units, name = ASSETS.find(a => a.id === id)?.name || id;
-      openConfirmModal("売り注文の確認", [
+      openConfirmModal("売り注文の再確認", [
         `銘柄: <strong>${name}</strong>`,
         `数量: <strong>${units}</strong> ／ 単価: ¥${p.toFixed(2)}`,
         `受取金額: <strong>¥${gain.toFixed(1)}</strong>`,
@@ -1610,7 +1620,7 @@
     document.getElementById("fxDepositBtn").onclick = () => {
       const amt = roundMoney(document.getElementById("fxTransferAmt").value || 0);
       if (amt <= 0 || amt > state.cash) return alert("手元現金が足りません");
-      openConfirmModal("FX口座へ入金", [
+      openConfirmModal("FX入金の再確認", [
         `手元現金 → FX別口座: <strong>+¥${amt.toFixed(1)}</strong>`,
         `入金後FX口座残高: ¥${(state.fxAccount.balance + amt).toFixed(1)}`
       ], () => {
@@ -1628,7 +1638,7 @@
       if (amt > state.fxAccount.balance || amt > freeMargin) {
         return alert(`出金可能額を超えています（余剰証拠金目安: ¥${freeMargin.toFixed(1)}）`);
       }
-      openConfirmModal("FX口座から出金", [
+      openConfirmModal("FX出金の再確認", [
         `FX別口座 → 手元現金: <strong>-¥${amt.toFixed(1)}</strong>`,
         `出金後FX口座残高: ¥${(state.fxAccount.balance - amt).toFixed(1)}`
       ], () => {
@@ -1672,7 +1682,7 @@
       if (m.effLeverage > MAX_LEVERAGE_CAP) {
         return alert(`最大レバレッジ（${MAX_LEVERAGE_CAP}倍）を超えます（追加後: ${m.effLeverage.toFixed(1)}倍）`);
       }
-      openConfirmModal("FX買い注文の確認", [
+      openConfirmModal("FX買い注文の再確認", [
         `通貨: <strong>ドル円</strong>`,
         `数量: <strong>+${addUnits.toFixed(2)} USD</strong> ／ 現在レート: ¥${curFx.toFixed(2)}`,
         `追加後維持率: <strong>${m.ratio.toFixed(0)}%</strong>`,
@@ -1695,7 +1705,7 @@
     document.getElementById("fxCloseBtn").onclick = () => {
       const m = calcFxMetrics();
       if (!m.pos) return;
-      openConfirmModal("FX全決済の確認", [
+      openConfirmModal("FX全決済の再確認", [
         `通貨: <strong>ドル円（${m.pos.units.toFixed(2)} USD）</strong>`,
         `評価損益: <strong class="${m.unrealized >= 0 ? "up" : "down"}">${m.unrealized >= 0 ? "+" : ""}¥${m.unrealized.toFixed(2)}</strong>`,
         `決済後FX口座残高: ¥${Math.max(0, m.equity).toFixed(2)}`
@@ -1711,7 +1721,7 @@
     document.getElementById("depBtn").onclick = () => {
       const amt = roundMoney(document.getElementById("bankAmount").value || 0);
       if (amt <= 0 || amt > state.cash) return alert("現金が足りません");
-      openConfirmModal("預け入れの確認", [
+      openConfirmModal("預け入れの再確認", [
         `手元現金 → 銀行預金: <strong>+¥${amt.toFixed(1)}</strong>`,
         `実行後現金: ¥${(state.cash - amt).toFixed(1)}`,
         `実行後預金: ¥${(state.deposit + amt).toFixed(1)}`
@@ -1724,7 +1734,7 @@
     document.getElementById("wdBtn").onclick = () => {
       const amt = roundMoney(document.getElementById("bankAmount").value || 0);
       if (amt <= 0 || amt > state.deposit) return alert("預金が足りません");
-      openConfirmModal("引き出しの確認", [
+      openConfirmModal("引き出しの再確認", [
         `銀行預金 → 手元現金: <strong>-¥${amt.toFixed(1)}</strong>`,
         `実行後預金: ¥${(state.deposit - amt).toFixed(1)}`,
         `実行後現金: ¥${(state.cash + amt).toFixed(1)}`
