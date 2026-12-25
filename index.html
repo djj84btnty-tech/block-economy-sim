@@ -354,6 +354,7 @@
         <div class="lead">現在レート: <strong id="fxTickPrice">-</strong></div>
         <div class="sub" id="fxTickCount">0 / 20</div>
       </div>
+      <div class="mini-strip" id="fxLockStatus">本日のFX売買枠: 残り20回</div>
       <svg id="fxChart" viewBox="0 0 320 90" style="width:100%;height:96px;background:#071c12;border:2px solid var(--gold);border-radius:6px;">
         <polyline id="fxLine" fill="none" stroke="#facc15" stroke-width="2.5" points="" />
       </svg>
@@ -399,7 +400,10 @@
           <button class="secondary" id="parentPrevBtn">◀ 1ステップ戻す</button>
           <button class="secondary" id="parentNextBtn">1ステップ進める ▶</button>
         </div>
-        <button class="secondary" id="resetDailyLimitBtn">今日の子ども進行枠をリセット</button>
+        <div class="grid-2">
+          <button class="secondary" id="resetDailyLimitBtn">今日の進行枠をリセット</button>
+          <button class="secondary" id="resetFxLockBtn">今日のFX 20回ロックを解除</button>
+        </div>
         <div class="sub" id="dailyStatusText">本日の子ども進行: 未実行</div>
         <div class="sub" id="stepRangeText">ステップ: 0 / 0</div>
         <hr style="margin:8px 0; border:0; border-top:2px dashed rgba(250,204,21,0.4);" />
@@ -608,13 +612,34 @@
     let market = createFallbackMarket();
     let state = loadState();
     let lastTriggeredEvent = "";
-    let fxTicks = [];
-    let fxTickStep = 0;
     let fxTimer = null;
     let activeChartAssetId = "N225";
     let activeTimeframe = "monthly";
     let pendingConfirmAction = null;
     let noticeQueue = [];
+
+    function createFreshFxSession(stepIdx) {
+      const baseFx = Number(market.prices[stepIdx]?.USDJPY ?? 105);
+      return {
+        stepIdx,
+        ticks: [baseFx],
+        tickStep: 0,
+        completed: false
+      };
+    }
+
+    function normalizeFxSession(raw, stepIdx) {
+      const baseFx = Number(market.prices[stepIdx]?.USDJPY ?? 105);
+      if (!raw || typeof raw !== "object" || Number(raw.stepIdx) !== stepIdx) {
+        return createFreshFxSession(stepIdx);
+      }
+      const ticks = Array.isArray(raw.ticks) && raw.ticks.length
+        ? raw.ticks.map(v => Number(v)).filter(Number.isFinite)
+        : [baseFx];
+      const tickStep = Math.max(0, Math.min(FX_MAX_TICKS, Number(raw.tickStep) || 0));
+      const completed = Boolean(raw.completed) || tickStep >= FX_MAX_TICKS;
+      return { stepIdx, ticks, tickStep, completed };
+    }
 
     function defaultState() {
       return {
@@ -624,6 +649,7 @@
         dividendRates: createDefaultDividendRates(),
         positions: {}, avgCosts: {},
         fxAccount: { balance: 0, position: null },
+        fxSession: createFreshFxSession(1),
         paidBonusDates: [],
         pendingNotices: [],
         tradeLogs: [], bankLogs: [], laborLogs: [],
@@ -665,6 +691,7 @@
           laborBase, accruedInterest, dividendRates,
           positions: parsed.positions || {}, avgCosts: parsed.avgCosts || {},
           fxAccount: normalizeFxAccount(parsed.fxAccount),
+          fxSession: normalizeFxSession(parsed.fxSession, safeIdx),
           paidBonusDates: Array.isArray(parsed.paidBonusDates) ? parsed.paidBonusDates : [],
           pendingNotices: Array.isArray(parsed.pendingNotices) ? parsed.pendingNotices : [],
           tradeLogs: Array.isArray(parsed.tradeLogs) ? parsed.tradeLogs : [],
@@ -748,7 +775,18 @@
       return Math.max(1, +(raw / 10).toFixed(2));
     }
     function unitPrice(id) { return unitPriceAt(state.idx, id); }
-    function getCurrentFxPrice() { return fxTicks.length ? fxTicks[fxTicks.length - 1] : Number(market.prices[state.idx].USDJPY); }
+    function getFxSession() {
+      state.fxSession = normalizeFxSession(state.fxSession, state.idx);
+      return state.fxSession;
+    }
+    function getCurrentFxPrice() {
+      const s = getFxSession();
+      return s.ticks.length ? s.ticks[s.ticks.length - 1] : Number(market.prices[state.idx].USDJPY);
+    }
+    function isFxLockedToday() {
+      const s = getFxSession();
+      return Boolean(s.completed || s.tickStep >= FX_MAX_TICKS);
+    }
 
     function getDividendRate(id) {
       const a = ASSETS.find(x => x.id === id);
@@ -959,24 +997,44 @@
 
     function resetFxTicksForCurrentDay() {
       stopFxAuto();
-      fxTicks = [Number(market.prices[state.idx].USDJPY)];
-      fxTickStep = 0;
+      state.fxSession = createFreshFxSession(state.idx);
+      saveState();
       renderFxChart();
     }
 
     function renderFxChart() {
+      const s = getFxSession();
       const line = document.getElementById("fxLine");
       const priceEl = document.getElementById("fxTickPrice");
       const countEl = document.getElementById("fxTickCount");
+      const lockEl = document.getElementById("fxLockStatus");
       const curFx = getCurrentFxPrice();
+      const locked = isFxLockedToday();
+      const rem = Math.max(0, FX_MAX_TICKS - s.tickStep);
+
       if (priceEl) priceEl.textContent = `¥${curFx.toFixed(2)}`;
-      if (countEl) countEl.textContent = `${fxTickStep} / ${FX_MAX_TICKS}`;
-      if (!line || !fxTicks.length) return;
+      if (countEl) countEl.textContent = `${s.tickStep} / ${FX_MAX_TICKS}`;
+      if (lockEl) {
+        lockEl.textContent = locked
+          ? "🔒 本日のFX 20回は終了しました（次の日へ進むまで売買ロック）"
+          : `本日のFX売買枠: 残り${rem}回（アプリを閉じても維持）`;
+      }
+
+      const tickOnceBtn = document.getElementById("fxTickOnceBtn");
+      const autoBtn = document.getElementById("fxAutoBtn");
+      const longBtn = document.getElementById("fxLongBtn");
+      const closeBtn = document.getElementById("fxCloseBtn");
+      if (tickOnceBtn) tickOnceBtn.disabled = locked;
+      if (autoBtn) autoBtn.disabled = locked;
+      if (longBtn) longBtn.disabled = locked;
+      if (closeBtn) closeBtn.disabled = locked || !state.fxAccount.position;
+
+      if (!line || !s.ticks.length) return;
       const w = 320, h = 90, pad = 10;
-      const min = Math.min(...fxTicks), max = Math.max(...fxTicks);
+      const min = Math.min(...s.ticks), max = Math.max(...s.ticks);
       const span = Math.max(0.2, max - min);
-      const pts = fxTicks.map((v, i) => {
-        const x = fxTicks.length === 1 ? w / 2 : (i / (fxTicks.length - 1)) * (w - pad * 2) + pad;
+      const pts = s.ticks.map((v, i) => {
+        const x = s.ticks.length === 1 ? w / 2 : (i / (s.ticks.length - 1)) * (w - pad * 2) + pad;
         const y = h - pad - ((v - min) / span) * (h - pad * 2);
         return `${x.toFixed(1)},${y.toFixed(1)}`;
       }).join(" ");
@@ -984,13 +1042,20 @@
     }
 
     function stepFxTick() {
-      if (fxTickStep >= FX_MAX_TICKS) { stopFxAuto(); return; }
+      const s = getFxSession();
+      if (isFxLockedToday()) { stopFxAuto(); return; }
       const baseFx = Number(market.prices[state.idx].USDJPY);
       const last = getCurrentFxPrice();
       const next = Math.max(50, +(last + (baseFx - last) * 0.15 + (Math.random() - 0.5) * 0.85).toFixed(2));
-      fxTicks.push(next);
-      if (fxTicks.length > 35) fxTicks.shift();
-      fxTickStep += 1;
+      s.ticks.push(next);
+      if (s.ticks.length > 35) s.ticks.shift();
+      s.tickStep += 1;
+      if (s.tickStep >= FX_MAX_TICKS) {
+        s.completed = true;
+        stopFxAuto();
+        pushLog("event", `FX 20回終了（${formatDisplayDate(state.idx)}）：本日のFX売買をロック`);
+      }
+      saveState();
       const cut = checkLossCut();
       if (cut) stopFxAuto();
       render();
@@ -1087,8 +1152,9 @@
       }
 
       if (!byParent) state.lastChildStepDate = getTodayJST();
+      state.fxSession = createFreshFxSession(state.idx);
       saveState();
-      resetFxTicksForCurrentDay();
+      stopFxAuto();
       return checkLossCut() || true;
     }
 
@@ -1229,6 +1295,7 @@
     function render(advanceTriggered = false) {
       const maxIdx = market.prices.length - 1;
       state.idx = Math.max(0, Math.min(maxIdx, Number(state.idx) || 0));
+      state.fxSession = normalizeFxSession(state.fxSession, state.idx);
       document.getElementById("currentDate").textContent = formatDisplayDate(state.idx);
       syncNews(advanceTriggered);
 
@@ -1363,6 +1430,11 @@
     document.getElementById("resetDailyLimitBtn").onclick = () => {
       state.lastChildStepDate = ""; saveState(); render(false);
     };
+    document.getElementById("resetFxLockBtn").onclick = () => {
+      resetFxTicksForCurrentDay();
+      pushLog("event", `親管理でFX 20回ロックを解除（${formatDisplayDate(state.idx)}）`);
+      render(false);
+    };
 
     document.getElementById("tradeSymbol").onchange = updatePreview;
     document.getElementById("tradeUnits").oninput = updatePreview;
@@ -1436,13 +1508,14 @@
 
     document.getElementById("fxTickOnceBtn").onclick = stepFxTick;
     document.getElementById("fxAutoBtn").onclick = () => {
+      if (isFxLockedToday()) return alert("本日のFX 20回は終了しています。");
       if (fxTimer) { stopFxAuto(); return; }
-      if (fxTickStep >= FX_MAX_TICKS) resetFxTicksForCurrentDay();
       document.getElementById("fxAutoBtn").textContent = "ストップ";
-      fxTimer = setInterval(() => { stepFxTick(); if (fxTickStep >= FX_MAX_TICKS) stopFxAuto(); }, 900);
+      fxTimer = setInterval(() => { stepFxTick(); if (isFxLockedToday()) stopFxAuto(); }, 900);
     };
 
     document.getElementById("fxLongBtn").onclick = () => {
+      if (isFxLockedToday()) return alert("本日のFX 20回は終了しているため、売買できません。");
       const addUnits = Number(document.getElementById("fxUnits").value || 0);
       const curFx = getCurrentFxPrice();
       if (addUnits <= 0) return alert("数量（USD）を0より大きくしてください");
@@ -1472,6 +1545,7 @@
     };
 
     document.getElementById("fxCloseBtn").onclick = () => {
+      if (isFxLockedToday()) return alert("本日のFX 20回は終了しているため、売買できません。");
       const m = calcFxMetrics();
       if (!m.pos) return;
       openConfirmModal("FX全決済の確認", [
@@ -1572,18 +1646,23 @@
     function applyImportedJsonText(rawText) {
       const parsed = JSON.parse(rawText);
       if (parsed.state && typeof parsed.state.cash === "number") {
+        const nextIdx = Number.isFinite(Number(parsed.state.idx))
+          ? Math.max(0, Math.min(market.prices.length - 1, Number(parsed.state.idx)))
+          : 1;
         state = {
           ...defaultState(), ...parsed.state,
+          idx: nextIdx,
           cash: roundMoney(parsed.state.cash),
           deposit: roundMoney(parsed.state.deposit || 0),
           laborBase: Number.isFinite(Number(parsed.state.laborBase)) ? roundMoney(parsed.state.laborBase) : INITIAL_LABOR_BASE,
           accruedInterest: Number.isFinite(Number(parsed.state.accruedInterest)) ? Number(parsed.state.accruedInterest) : 0,
           dividendRates: { ...createDefaultDividendRates(), ...(parsed.state.dividendRates || {}) },
           fxAccount: normalizeFxAccount(parsed.state.fxAccount),
+          fxSession: normalizeFxSession(parsed.state.fxSession, nextIdx),
           paidBonusDates: Array.isArray(parsed.state.paidBonusDates) ? parsed.state.paidBonusDates : [],
           pendingNotices: Array.isArray(parsed.state.pendingNotices) ? parsed.state.pendingNotices : []
         };
-        saveState(); resetFxTicksForCurrentDay(); render();
+        saveState(); stopFxAuto(); render();
         alert("セーブデータを復元しました。");
         return;
       }
@@ -1615,11 +1694,10 @@
 
     document.getElementById("resetBtn").onclick = () => {
       if (!confirm("本当にリセットしますか？")) return;
-      state = defaultState(); lastTriggeredEvent = ""; saveState(); resetFxTicksForCurrentDay(); render();
+      state = defaultState(); lastTriggeredEvent = ""; saveState(); stopFxAuto(); render();
     };
 
     applyAvatarImage();
-    resetFxTicksForCurrentDay();
     render();
   </script>
 </body>
