@@ -353,12 +353,12 @@
       </div>
 
       <hr id="fxSectionAnchor" style="margin:14px 0; border:0; border-top:1px dashed #7dd3fc;" />
-      <strong style="font-size:16px;color:#0c3559;">FX別口座（評価損益・ロスカット100%未満）</strong>
+      <strong style="font-size:16px;color:#0c3559;">FX別口座（リアル準拠・ロスカット100%未満）</strong>
 
       <div class="summary-banner" style="margin-top:8px;">
         <div class="grid-3" style="margin-top:0;">
           <div class="kpi">
-            <div class="sub">FX口座残高</div>
+            <div class="sub">有効証拠金</div>
             <div class="val" id="fxBalanceVal">¥0</div>
           </div>
           <div class="kpi">
@@ -962,26 +962,47 @@
       const unrealized = pos ? pos.units * (curFx - pos.entry) : 0;
       const equity = acc.balance + unrealized;
       const notional = units * curFx;
-      const effLeverage = equity > 0 ? notional / equity : (notional > 0 ? Infinity : 0);
       const requiredMargin = notional / MAX_LEVERAGE_CAP;
+      const effLeverage = equity > 0 ? notional / equity : (notional > 0 ? Infinity : 0);
       const ratio = requiredMargin > 0 ? (equity / requiredMargin) * 100 : null;
-      const currentRatio = (pos && (pos.units * curFx) / MAX_LEVERAGE_CAP > 0)
-        ? (equity / ((pos.units * curFx) / MAX_LEVERAGE_CAP)) * 100
-        : null;
-      return { balance: acc.balance, unrealized, equity, notional, effLeverage, requiredMargin, ratio, currentRatio, pos, units };
+      const currentNotional = pos ? pos.units * curFx : 0;
+      const currentRequired = currentNotional / MAX_LEVERAGE_CAP;
+      const currentRatio = currentRequired > 0 ? (equity / currentRequired) * 100 : null;
+      const freeMargin = Math.max(0, equity - currentRequired);
+      return {
+        balance: acc.balance,
+        unrealized,
+        equity,
+        notional,
+        effLeverage,
+        requiredMargin,
+        freeMargin,
+        ratio,
+        currentRatio,
+        pos,
+        units
+      };
     }
 
     function checkLossCut() {
       const m = calcFxMetrics();
       if (!m.pos || m.currentRatio === null) return false;
       if (m.currentRatio < LOSS_CUT_RATIO) {
-        const realizedPnl = Math.max(-state.fxAccount.balance, m.unrealized);
-        state.fxAccount.balance = Math.max(0, roundMoney(state.fxAccount.balance + m.unrealized));
+        const rawPnl = m.unrealized;
+        const nextBalance = Math.max(0, roundMoney(state.fxAccount.balance + rawPnl));
         const units = m.pos.units;
+        state.fxAccount.balance = nextBalance;
         state.fxAccount.position = null;
         saveState();
-        pushLog("trade", `【ロスカット】ドル円 ${units.toFixed(2)} USD（維持率 ${m.currentRatio.toFixed(1)}%）`, `${realizedPnl >= 0 ? "+" : ""}¥${realizedPnl.toFixed(1)}`);
-        pushLog("event", `FXロスカット発動！維持率100%未満（${m.currentRatio.toFixed(1)}%）で強制決済`);
+        pushLog(
+          "trade",
+          `【ロスカット】ドル円 ${units.toFixed(2)} USD（維持率 ${m.currentRatio.toFixed(1)}%）`,
+          `${rawPnl >= 0 ? "+" : ""}¥${rawPnl.toFixed(1)}`
+        );
+        pushLog(
+          "event",
+          `FXロスカット発動！維持率${m.currentRatio.toFixed(1)}%で決済（残高 ¥${nextBalance.toFixed(1)}）`
+        );
         const newsEl = document.getElementById("newsBox");
         newsEl.textContent = clipNews20(`ロスカット${m.currentRatio.toFixed(0)}%`);
         newsEl.className = "news alert";
@@ -1325,13 +1346,14 @@
       }
       const afterRatio = m.ratio;
       const cls = afterRatio < 100 ? "down" : (afterRatio < 150 ? "up" : "");
-      previewEl.innerHTML = `追加後維持率: <span class="${cls}">${afterRatio.toFixed(0)}%</span>（100%未満でロスカット）`;
+      previewEl.innerHTML =
+        `追加後: 維持率 <span class="${cls}">${afterRatio.toFixed(0)}%</span> ／ 実効レバ ${m.effLeverage.toFixed(1)}倍（必要証拠金 ¥${m.requiredMargin.toFixed(1)}）`;
     }
 
     function renderFxSection() {
       const m = calcFxMetrics();
       const curFx = getCurrentFxPrice();
-      document.getElementById("fxBalanceVal").textContent = `¥${m.balance.toFixed(1)}`;
+      document.getElementById("fxBalanceVal").textContent = `¥${m.equity.toFixed(1)}`;
       const unEl = document.getElementById("fxUnrealizedVal");
       const sign = m.unrealized >= 0 ? "+" : "";
       unEl.textContent = `${sign}¥${m.unrealized.toFixed(1)}`;
@@ -1350,15 +1372,16 @@
       const fxCard = document.getElementById("fxHoldingCard");
       if (m.pos) {
         const cls = m.unrealized >= 0 ? "up" : "down";
-        fxInfo.textContent = `建玉: ${m.pos.units.toFixed(2)} USD ／ 建値 ¥${m.pos.entry.toFixed(2)} → 現在 ¥${curFx.toFixed(2)}（維持率 ${m.currentRatio.toFixed(0)}%）`;
+        fxInfo.textContent =
+          `建玉: ${m.pos.units.toFixed(2)} USD ／ 建値 ¥${m.pos.entry.toFixed(2)} → 現在 ¥${curFx.toFixed(2)}（実効レバ ${m.effLeverage.toFixed(1)}倍 / 維持率 ${m.currentRatio.toFixed(0)}%）`;
         fxCard.innerHTML = `
           <div class="row"><strong style="font-size:16px;">FX別口座：ドル円</strong><span class="${cls}" style="font-size:16px;">${sign}¥${m.unrealized.toFixed(2)}</span></div>
           <div class="lead" style="margin-top:4px;">数量 ${m.pos.units.toFixed(2)} USD ／ 建値 ¥${m.pos.entry.toFixed(2)} → 現在 ¥${curFx.toFixed(2)}</div>
-          <div class="sub">口座残高 ¥${m.balance.toFixed(2)} ／ 維持率 ${m.currentRatio.toFixed(0)}%（100%未満でロスカット）</div>`;
+          <div class="sub">預託残高 ¥${m.balance.toFixed(1)} ／ 有効証拠金 ¥${m.equity.toFixed(1)} ／ 維持率 ${m.currentRatio.toFixed(0)}%</div>`;
         return { value: Math.max(0, m.equity), cost: m.requiredMargin, pnl: m.unrealized, count: 1 };
       }
       fxInfo.textContent = "建玉なし";
-      fxCard.innerHTML = `<strong style="font-size:15px;">FX別口座：ドル円</strong><div class="sub">口座残高 ¥${m.balance.toFixed(2)} ／ 保有建玉なし</div>`;
+      fxCard.innerHTML = `<strong style="font-size:15px;">FX別口座：ドル円</strong><div class="sub">預託残高 ¥${m.balance.toFixed(1)} ／ 保有建玉なし</div>`;
       return { value: m.balance, cost: 0, pnl: 0, count: 0 };
     }
 
@@ -1633,7 +1656,7 @@
     document.getElementById("fxWithdrawBtn").onclick = () => {
       const amt = roundMoney(document.getElementById("fxTransferAmt").value || 0);
       const m = calcFxMetrics();
-      const freeMargin = Math.max(0, m.equity - m.requiredMargin);
+      const freeMargin = m.freeMargin;
       if (amt <= 0) return alert("金額を0より大きくしてください");
       if (amt > state.fxAccount.balance || amt > freeMargin) {
         return alert(`出金可能額を超えています（余剰証拠金目安: ¥${freeMargin.toFixed(1)}）`);
@@ -1685,7 +1708,7 @@
       openConfirmModal("FX買い注文の再確認", [
         `通貨: <strong>ドル円</strong>`,
         `数量: <strong>+${addUnits.toFixed(2)} USD</strong> ／ 現在レート: ¥${curFx.toFixed(2)}`,
-        `追加後維持率: <strong>${m.ratio.toFixed(0)}%</strong>`,
+        `追加後維持率: <strong>${m.ratio.toFixed(0)}%</strong>（実効レバ ${m.effLeverage.toFixed(1)}倍）`,
         `決済目安: 維持率100%未満で自動ロスカット`
       ], () => {
         const prev = state.fxAccount.position;
