@@ -353,7 +353,7 @@
       </div>
 
       <hr id="fxSectionAnchor" style="margin:14px 0; border:0; border-top:1px dashed #7dd3fc;" />
-      <strong style="font-size:16px;color:#0c3559;">FX別口座（リアル準拠・ロスカット100%未満）</strong>
+      <strong style="font-size:16px;color:#0c3559;">FX別口座（架空レンジ95〜145円・ロスカット100%未満）</strong>
 
       <div class="summary-banner" style="margin-top:8px;">
         <div class="grid-3" style="margin-top:0;">
@@ -589,11 +589,13 @@
       requestAnimationFrame(tickSnow);
     })();
 
-    const STORAGE_KEY = "kids_finance_sim_v13";
-    const LEGACY_KEYS = ["kids_finance_sim_v12", "kids_finance_sim_v11", "kids_finance_sim_v10", "kids_finance_sim_v9", "kids_finance_sim_v8", "kids_finance_sim_v7", "kids_finance_sim_v6"];
+    const STORAGE_KEY = "kids_finance_sim_v14";
+    const LEGACY_KEYS = ["kids_finance_sim_v13", "kids_finance_sim_v12", "kids_finance_sim_v11", "kids_finance_sim_v10", "kids_finance_sim_v9", "kids_finance_sim_v8", "kids_finance_sim_v7", "kids_finance_sim_v6"];
     const AVATAR_KEY = "kids_finance_sim_avatar_v1";
     const PIN = "1024";
     const FX_MAX_TICKS = 20;
+    const FX_MIN = 95;
+    const FX_MAX = 145;
     const INITIAL_LABOR_BASE = 0;
     const LOSS_CUT_RATIO = 100;
     const MAX_LEVERAGE_CAP = 25;
@@ -604,7 +606,7 @@
     const AUTO_BONUS_DATES = new Set(["03-19", "06-18", "09-17", "12-17"]);
 
     const ASSETS = [
-      { id: "USDJPY", name: "ドル円（FX基準）", kind: "為替", baseDiv: 0, minDiv: 0, maxDiv: 0 },
+      { id: "USDJPY", name: "ドル円（FX基準・架空レンジ）", kind: "為替", baseDiv: 0, minDiv: 0, maxDiv: 0 },
       { id: "N225", name: "日経225", kind: "指数", baseDiv: 0, minDiv: 0, maxDiv: 0 },
       { id: "SP500_JPY", name: "S&P500(円)", kind: "指数", baseDiv: 0, minDiv: 0, maxDiv: 0 },
       { id: "ACWI", name: "オルカン(近似)", kind: "指数", baseDiv: 0, minDiv: 0, maxDiv: 0 },
@@ -633,6 +635,10 @@
 
     function roundMoney(v) {
       return Math.round((Number(v) || 0) * 100) / 100;
+    }
+
+    function clampFx(v) {
+      return Math.max(FX_MIN, Math.min(FX_MAX, +Number(v).toFixed(2)));
     }
 
     function createDefaultDividendRates() {
@@ -679,21 +685,23 @@
         AAPL_JPY: 300, AMZN_JPY: 400, MSFT_JPY: 4500, KO_JPY: 2500
       };
       const drifts = {
-        USDJPY: 0.0011, N225: 0.0016, SP500_JPY: 0.0028, ACWI: 0.0025,
+        N225: 0.0016, SP500_JPY: 0.0028, ACWI: 0.0025,
         NVDA_JPY: 0.0085, "6594": 0.0015,
         "7974": 0.0022, "6752": 0.0005, "7270": 0.0018, "9983": 0.0032, "9984": 0.0024, "9501": -0.0012,
         AAPL_JPY: 0.0045, AMZN_JPY: 0.0042, MSFT_JPY: 0.0028, KO_JPY: 0.0012
       };
       const prices = [];
       let cur = { ...base };
+      let fx = 105;
       const start = new Date("2000-01-04");
       const totalSteps = 705;
+
       for (let i = 0; i < totalSteps; i++) {
         const d = new Date(start.getTime() + i * 14 * 86400000);
         const dateStr = d.toISOString().slice(0, 10);
         if (i > 0) {
           const shock = (i === 225) ? -0.18 : (i === 520) ? -0.12 : 0;
-          for (const k of Object.keys(cur)) {
+          for (const k of Object.keys(drifts)) {
             let wave = Math.sin(i * 0.28 + k.length) * 0.018 + shock * 0.5;
             if (k === "NVDA_JPY") wave = Math.sin(i * 0.16) * 0.055 + (i % 45 === 0 ? -0.22 : 0);
             if (k === "6594") {
@@ -703,9 +711,23 @@
             }
             cur[k] = Math.max(20, +(cur[k] * (1 + drifts[k] + wave)).toFixed(2));
           }
+
+          // ドル円：105円スタート → 120円ゴール、95〜145円レンジ完全ロック＋急落イベント
+          const progress = i / (totalSteps - 1);
+          const target = 105 + 15 * progress;
+          const bigCycle = Math.sin(i * 0.055) * 18 + Math.sin(i * 0.13) * 7;
+          const center = target + bigCycle;
+          let step = (center - fx) * 0.18 + (Math.random() - 0.5) * 1.6;
+          if (Math.random() < 0.08) {
+            step -= 2 + Math.random() * 2.5;
+          }
+          fx = clampFx(fx + step);
+          cur.USDJPY = fx;
         }
         prices.push({ date: dateStr, ...cur });
       }
+      // 最終ステップは120円付近に自然着地（レンジ内に収める）
+      prices[prices.length - 1].USDJPY = clampFx(120 + (Math.random() - 0.5) * 3);
       return { events, prices };
     }
 
@@ -718,17 +740,17 @@
     let noticeQueue = [];
 
     function createFreshFxSession(stepIdx) {
-      const baseFx = Number(market.prices[stepIdx]?.USDJPY ?? 105);
+      const baseFx = clampFx(market.prices[stepIdx]?.USDJPY ?? 105);
       return { stepIdx, ticks: [baseFx], tickStep: 0, completed: false };
     }
 
     function normalizeFxSession(raw, stepIdx) {
-      const baseFx = Number(market.prices[stepIdx]?.USDJPY ?? 105);
+      const baseFx = clampFx(market.prices[stepIdx]?.USDJPY ?? 105);
       if (!raw || typeof raw !== "object" || Number(raw.stepIdx) !== stepIdx) {
         return createFreshFxSession(stepIdx);
       }
       const cleanTicks = Array.isArray(raw.ticks)
-        ? raw.ticks.map(v => Number(v)).filter(v => Number.isFinite(v) && v > 0)
+        ? raw.ticks.map(v => Number(v)).filter(v => Number.isFinite(v) && v > 0).map(clampFx)
         : [];
       const ticks = cleanTicks.length ? cleanTicks : [baseFx];
       const tickStep = Math.max(0, Math.min(FX_MAX_TICKS, Number(raw.tickStep) || 0));
@@ -755,7 +777,7 @@
       const balance = Math.max(0, roundMoney(acc.balance || 0));
       const p = acc.position;
       if (!p || Number(p.units || 0) <= 0) return { balance, position: null };
-      return { balance, position: { units: Number(p.units), entry: Number(p.entry || 105) } };
+      return { balance, position: { units: Number(p.units), entry: clampFx(p.entry || 105) } };
     }
 
     function loadState() {
@@ -873,7 +895,7 @@
     function unitPriceAt(idx, id) {
       const row = market.prices[idx] || market.prices[0];
       const raw = Number(row[id] || 100);
-      if (id === "USDJPY") return Math.max(50, +raw.toFixed(2));
+      if (id === "USDJPY") return clampFx(raw);
       if (id === "N225") return Math.max(1, +(raw / 100).toFixed(2));
       if (id === "SP500_JPY") return Math.max(1, +(raw / 1000).toFixed(2));
       return Math.max(1, +(raw / 10).toFixed(2));
@@ -888,7 +910,7 @@
 
     function getCurrentFxPrice() {
       const s = getFxSession();
-      return s.ticks.length ? s.ticks[s.ticks.length - 1] : Number(market.prices[state.idx].USDJPY);
+      return s.ticks.length ? clampFx(s.ticks[s.ticks.length - 1]) : clampFx(market.prices[state.idx].USDJPY);
     }
 
     function isFxLockedToday() {
@@ -1056,7 +1078,8 @@
           const base = unitPriceAt(i, id);
           for (let s = 0; s < 3; s++) {
             const jitter = (s === 2 && i === state.idx) ? 0 : Math.sin(i * 1.7 + s) * 0.012;
-            arr.push(+(base * (1 + jitter)).toFixed(2));
+            const val = +(base * (1 + jitter)).toFixed(2);
+            arr.push(id === "USDJPY" ? clampFx(val) : val);
           }
         }
         arr[arr.length - 1] = cur;
@@ -1066,7 +1089,8 @@
       const arr = [];
       for (let i = 0; i < 24; i++) {
         const wave = Math.sin(seed + i * 0.55) * 0.018 + Math.cos(i * 0.9) * 0.008;
-        arr.push(+(cur * (1 + wave)).toFixed(2));
+        const val = +(cur * (1 + wave)).toFixed(2);
+        arr.push(id === "USDJPY" ? clampFx(val) : val);
       }
       arr[arr.length - 1] = cur;
       return arr;
@@ -1083,7 +1107,7 @@
       document.getElementById("chartMeta").innerHTML = [
         `現在値: <strong>¥${info.cur.toFixed(2)}</strong> ／ ゾーン: <strong>${info.label}（${Math.round(info.pctPos)}%）</strong>`,
         id === "USDJPY"
-          ? `配当率: 対象外（FX基準レート）`
+          ? `レンジ上限・下限: <strong>${FX_MIN}円 〜 ${FX_MAX}円</strong>（架空レート）`
           : `配当率: <strong>${asset.maxDiv > 0 ? `${rate.toFixed(1)}%` : "なし"}</strong> ／ 保有: <strong>${qty.toFixed(2)}</strong>（取得平均 ¥${avg.toFixed(2)}）`
       ].join("<br>");
       document.getElementById("goTradeFromChartBtn").textContent =
@@ -1150,7 +1174,7 @@
       if (lockEl) {
         lockEl.textContent = locked
           ? "チャート自動進行は20/20で終了（売買ボタンは引き続き利用可能）"
-          : `本日のFXチャート枠: 残り${rem}回（アプリを閉じても維持）`;
+          : `本日のFXチャート枠: 残り${rem}回（${FX_MIN}〜${FX_MAX}円レンジ）`;
       }
 
       const tickOnceBtn = document.getElementById("fxTickOnceBtn");
@@ -1187,9 +1211,13 @@
           renderFxChart();
           return;
         }
-        const baseFx = Number(market.prices[state.idx]?.USDJPY ?? 105);
+        const baseFx = clampFx(market.prices[state.idx]?.USDJPY ?? 105);
         const prev = s.ticks.length ? s.ticks[s.ticks.length - 1] : baseFx;
-        const next = Math.max(50, +(prev + (baseFx - prev) * 0.15 + (Math.random() - 0.5) * 0.85).toFixed(2));
+        let delta = (baseFx - prev) * 0.22 + (Math.random() - 0.5) * 0.9;
+        if (Math.random() < 0.08) {
+          delta -= 1.5 + Math.random() * 2.2;
+        }
+        const next = clampFx(prev + delta);
         const nextStep = Math.min(FX_MAX_TICKS, (Number(s.tickStep) || 0) + 1);
         const completed = nextStep >= FX_MAX_TICKS;
         state.fxSession = {
