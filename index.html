@@ -292,7 +292,6 @@
     <section id="tab-market" class="card">
       <div class="row" style="margin-bottom:6px;">
         <strong style="font-size:16px;color:#0c3559;">❄ 市場（タップで詳細ポップアップ）</strong>
-        <span class="sub">18歩配当 / 3/19・6/18・9/17・12/17ボーナス</span>
       </div>
       <div id="marketList"></div>
     </section>
@@ -353,7 +352,7 @@
       </div>
 
       <hr id="fxSectionAnchor" style="margin:14px 0; border:0; border-top:1px dashed #7dd3fc;" />
-      <strong style="font-size:16px;color:#0c3559;">FX別口座（架空レンジ95〜145円・ロスカット100%未満）</strong>
+      <strong style="font-size:16px;color:#0c3559;">FX別口座</strong>
 
       <div class="summary-banner" style="margin-top:8px;">
         <div class="grid-3" style="margin-top:0;">
@@ -589,8 +588,8 @@
       requestAnimationFrame(tickSnow);
     })();
 
-    const STORAGE_KEY = "kids_finance_sim_v14";
-    const LEGACY_KEYS = ["kids_finance_sim_v13", "kids_finance_sim_v12", "kids_finance_sim_v11", "kids_finance_sim_v10", "kids_finance_sim_v9", "kids_finance_sim_v8", "kids_finance_sim_v7", "kids_finance_sim_v6"];
+    const STORAGE_KEY = "kids_finance_sim_v15";
+    const LEGACY_KEYS = ["kids_finance_sim_v14", "kids_finance_sim_v13", "kids_finance_sim_v12", "kids_finance_sim_v11", "kids_finance_sim_v10", "kids_finance_sim_v9", "kids_finance_sim_v8", "kids_finance_sim_v7", "kids_finance_sim_v6"];
     const AVATAR_KEY = "kids_finance_sim_avatar_v1";
     const PIN = "1024";
     const FX_MAX_TICKS = 20;
@@ -606,7 +605,7 @@
     const AUTO_BONUS_DATES = new Set(["03-19", "06-18", "09-17", "12-17"]);
 
     const ASSETS = [
-      { id: "USDJPY", name: "ドル円（FX基準・架空レンジ）", kind: "為替", baseDiv: 0, minDiv: 0, maxDiv: 0 },
+      { id: "USDJPY", name: "ドル円（FX基準）", kind: "為替", baseDiv: 0, minDiv: 0, maxDiv: 0 },
       { id: "N225", name: "日経225", kind: "指数", baseDiv: 0, minDiv: 0, maxDiv: 0 },
       { id: "SP500_JPY", name: "S&P500(円)", kind: "指数", baseDiv: 0, minDiv: 0, maxDiv: 0 },
       { id: "ACWI", name: "オルカン(近似)", kind: "指数", baseDiv: 0, minDiv: 0, maxDiv: 0 },
@@ -712,7 +711,6 @@
             cur[k] = Math.max(20, +(cur[k] * (1 + drifts[k] + wave)).toFixed(2));
           }
 
-          // ドル円：105円スタート → 120円ゴール、95〜145円レンジ完全ロック＋急落イベント
           const progress = i / (totalSteps - 1);
           const target = 105 + 15 * progress;
           const bigCycle = Math.sin(i * 0.055) * 18 + Math.sin(i * 0.13) * 7;
@@ -726,7 +724,6 @@
         }
         prices.push({ date: dateStr, ...cur });
       }
-      // 最終ステップは120円付近に自然着地（レンジ内に収める）
       prices[prices.length - 1].USDJPY = clampFx(120 + (Math.random() - 0.5) * 3);
       return { events, prices };
     }
@@ -1107,7 +1104,7 @@
       document.getElementById("chartMeta").innerHTML = [
         `現在値: <strong>¥${info.cur.toFixed(2)}</strong> ／ ゾーン: <strong>${info.label}（${Math.round(info.pctPos)}%）</strong>`,
         id === "USDJPY"
-          ? `レンジ上限・下限: <strong>${FX_MIN}円 〜 ${FX_MAX}円</strong>（架空レート）`
+          ? `配当率: 対象外（FX基準レート）`
           : `配当率: <strong>${asset.maxDiv > 0 ? `${rate.toFixed(1)}%` : "なし"}</strong> ／ 保有: <strong>${qty.toFixed(2)}</strong>（取得平均 ¥${avg.toFixed(2)}）`
       ].join("<br>");
       document.getElementById("goTradeFromChartBtn").textContent =
@@ -1174,7 +1171,7 @@
       if (lockEl) {
         lockEl.textContent = locked
           ? "チャート自動進行は20/20で終了（売買ボタンは引き続き利用可能）"
-          : `本日のFXチャート枠: 残り${rem}回（${FX_MIN}〜${FX_MAX}円レンジ）`;
+          : `本日のFXチャート枠: 残り${rem}回（アプリを閉じても維持）`;
       }
 
       const tickOnceBtn = document.getElementById("fxTickOnceBtn");
