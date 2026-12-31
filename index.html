@@ -5,23 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="theme-color" content="#e6f4fc" />
-  <title>ブロック経済シミュレーター</title>
-  <link rel="apple-touch-icon" sizes="180x180" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23dff2fc'/%3E%3Ccircle cx='90' cy='98' r='54' fill='%23ffffff' stroke='%2338bdf8' stroke-width='7'/%3E%3Ctext x='90' y='122' font-size='64' font-weight='900' text-anchor='middle' fill='%230f2942'%3E%E7%B5%8C%3C/text%3E%3C/svg%3E" />
+  <meta name="theme-color" content="#fff5eb" />
+  <title>ブロック経済シミュレーター｜新春版</title>
+  <link rel="apple-touch-icon" sizes="180x180" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23b91c1c'/%3E%3Ccircle cx='90' cy='94' r='54' fill='%23fffbeb' stroke='%23eab308' stroke-width='7'/%3E%3Ctext x='90' y='118' font-size='60' font-weight='900' text-anchor='middle' fill='%23991b1b'%3E%E8%B2%A1%3C/text%3E%3C/svg%3E" />
   <link rel="icon" href="data:," />
   <style>
     :root {
-      --bg: #e7f4fb;
-      --card: rgba(255, 255, 255, 0.88);
-      --card-soft: rgba(240, 249, 255, 0.94);
-      --text: #0f2942;
-      --muted: #3b698c;
-      --accent: #0284c7;
-      --accent-dark: #0369a1;
-      --gold: #38bdf8;
-      --up: #059669;
+      --bg: #fff6ec;
+      --card: rgba(255, 252, 245, 0.92);
+      --card-soft: rgba(255, 247, 237, 0.96);
+      --text: #3b0d11;
+      --muted: #854d0e;
+      --accent: #b91c1c;
+      --accent-dark: #7f1d1d;
+      --gold: #eab308;
+      --up: #047857;
       --down: #dc2626;
-      --border: #7dd3fc;
+      --border: #f59e0b;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -32,10 +32,10 @@
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
       background:
-        radial-gradient(circle at 15% 8%, rgba(255, 255, 255, 0.95) 0 170px, transparent 171px),
-        radial-gradient(circle at 88% 14%, rgba(224, 242, 254, 0.95) 0 210px, transparent 211px),
-        radial-gradient(circle at 50% 100%, rgba(255, 255, 255, 0.98) 0 340px, transparent 341px),
-        linear-gradient(180deg, #cde7f7 0%, #e6f4fc 45%, #f5fbff 100%);
+        radial-gradient(circle at 50% 0%, rgba(254, 240, 138, 0.85) 0 210px, transparent 211px),
+        radial-gradient(circle at 12% 16%, rgba(254, 202, 202, 0.55) 0 180px, transparent 181px),
+        radial-gradient(circle at 88% 18%, rgba(253, 230, 138, 0.5) 0 200px, transparent 201px),
+        linear-gradient(180deg, #fee2e2 0%, #fff7ed 40%, #fffdf7 100%);
       color: var(--text);
       padding: 8px 10px calc(92px + env(safe-area-inset-bottom));
       font-size: 15px;
@@ -59,14 +59,14 @@
       z-index: 30;
       padding: 10px 12px;
       margin-bottom: 10px;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(232, 246, 254, 0.97) 100%);
-      border: 2px solid #38bdf8;
-      box-shadow: 0 4px 0 #bae6fd, 0 8px 20px rgba(14, 116, 144, 0.14);
+      background: linear-gradient(180deg, rgba(255, 253, 247, 0.98) 0%, rgba(254, 243, 199, 0.97) 100%);
+      border: 2px solid #dc2626;
+      box-shadow: 0 4px 0 #f59e0b, 0 8px 20px rgba(153, 27, 27, 0.16);
     }
     .card {
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0%, rgba(240, 249, 255, 0.93) 100%);
-      border: 2px solid #7dd3fc;
-      box-shadow: 0 4px 0 #cbe8f8, 0 6px 16px rgba(15, 41, 66, 0.06);
+      background: linear-gradient(180deg, rgba(255, 253, 249, 0.94) 0%, rgba(255, 247, 237, 0.96) 100%);
+      border: 2px solid #f59e0b;
+      box-shadow: 0 4px 0 #fde68a, 0 6px 16px rgba(127, 29, 29, 0.08);
       border-radius: 12px;
       padding: 13px;
       margin-bottom: 12px;
@@ -76,34 +76,34 @@
     .hero-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .avatar-box {
       width: 46px; height: 46px; flex: 0 0 46px;
-      border: 2px solid #0284c7; border-radius: 10px;
-      background: #e0f2fe; display: grid; place-items: center;
+      border: 2px solid #b91c1c; border-radius: 10px;
+      background: #fef3c7; display: grid; place-items: center;
       overflow: hidden;
-      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9);
+      box-shadow: 0 0 0 2px #facc15;
     }
     .avatar-box img {
       width: 100%; height: 100%;
       object-fit: cover; object-position: 50% 22%;
     }
-    .date-badge { font-size: 16px; font-weight: 900; letter-spacing: 0.01em; line-height: 1.2; color: #0c3559; }
-    .date-badge::before { content: "❄ "; }
+    .date-badge { font-size: 16px; font-weight: 900; letter-spacing: 0.01em; line-height: 1.2; color: #7f1d1d; }
+    .date-badge::before { content: "🎍 "; }
     .sub { font-size: 13px; color: var(--muted); font-weight: 700; line-height: 1.25; }
     .lead { font-size: 15px; font-weight: 700; color: var(--text); }
     .news {
       margin-top: 7px;
       padding: 6px 9px;
       border-radius: 7px;
-      border: 1px solid #7dd3fc;
-      background: rgba(240, 249, 255, 0.96);
-      color: #0c3559;
+      border: 1px solid #f59e0b;
+      background: linear-gradient(90deg, #fffbeb 0%, #fef2f2 100%);
+      color: #7f1d1d;
       font-size: 13px;
       font-weight: 800;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .news.flash { background: #0284c7; border-color: #e0f2fe; color: #ffffff; }
-    .news.alert { background: #dc2626; border-color: #fecaca; color: #ffffff; }
+    .news.flash { background: linear-gradient(90deg, #b91c1c 0%, #dc2626 100%); border-color: #fde047; color: #fffbeb; }
+    .news.alert { background: #7f1d1d; border-color: #fca5a5; color: #ffffff; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
     .fx-transfer-row {
@@ -121,30 +121,30 @@
       white-space: nowrap;
     }
     .kpi {
-      background: rgba(255, 255, 255, 0.94);
-      border: 1px solid #bae6fd;
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid #fcd34d;
       border-radius: 8px;
       padding: 7px 9px;
       min-width: 0;
     }
-    .kpi .val { font-size: 17px; font-weight: 800; margin-top: 1px; color: #0f2942; line-height: 1.2; }
+    .kpi .val { font-size: 17px; font-weight: 800; margin-top: 1px; color: #3b0d11; line-height: 1.2; }
     .kpi .pnl-line { font-size: 16px; font-weight: 800; line-height: 1.25; }
     .kpi .base-line { font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
     .summary-banner {
-      background: linear-gradient(135deg, rgba(224, 242, 254, 0.96) 0%, rgba(255, 255, 255, 0.96) 100%);
-      border: 1px solid #7dd3fc;
+      background: linear-gradient(135deg, rgba(254, 243, 199, 0.96) 0%, rgba(254, 242, 242, 0.96) 100%);
+      border: 1px solid #f59e0b;
       border-radius: 9px;
       padding: 12px;
       margin-bottom: 10px;
     }
     .mini-strip {
-      background: rgba(240, 249, 255, 0.96);
-      border: 1px solid #7dd3fc;
+      background: rgba(255, 251, 235, 0.98);
+      border: 1px solid #f59e0b;
       border-radius: 7px;
       padding: 8px 10px;
       font-size: 13px;
       font-weight: 800;
-      color: #0369a1;
+      color: #991b1b;
     }
     nav.tabs {
       position: fixed;
@@ -154,47 +154,47 @@
       z-index: 40;
       display: grid;
       grid-template-columns: repeat(5, 1fr);
-      background: linear-gradient(180deg, rgba(240, 249, 255, 0.98) 0%, rgba(219, 239, 252, 0.99) 100%);
-      border-top: 2px solid #7dd3fc;
+      background: linear-gradient(180deg, rgba(255, 251, 235, 0.99) 0%, rgba(254, 226, 226, 0.99) 100%);
+      border-top: 2px solid #dc2626;
       backdrop-filter: blur(10px);
       padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
-      box-shadow: 0 -4px 14px rgba(15, 41, 66, 0.08);
+      box-shadow: 0 -4px 14px rgba(127, 29, 29, 0.12);
     }
     nav.tabs button {
       border: 0; background: transparent; padding: 8px 2px;
-      font-size: 12px; font-weight: 800; color: #1e4d73; border-radius: 7px;
+      font-size: 12px; font-weight: 800; color: #7f1d1d; border-radius: 7px;
     }
-    nav.tabs button.active { background: #0284c7; color: #ffffff; box-shadow: 0 2px 0 #0369a1; }
+    nav.tabs button.active { background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%); color: #fef9c3; box-shadow: 0 2px 0 #f59e0b; }
     button.primary {
-      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
-      color: #ffffff;
-      border: 1px solid #0369a1; box-shadow: 0 3px 0 #bae6fd;
+      background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+      color: #fef9c3;
+      border: 1px solid #facc15; box-shadow: 0 3px 0 #fde68a;
       border-radius: 7px; padding: 11px 14px; font-size: 14px; font-weight: 800; width: 100%;
     }
     button.secondary {
-      background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 100%);
-      color: #0c3559;
-      border: 1px solid #38bdf8; box-shadow: 0 3px 0 #bae6fd;
+      background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+      color: #7f1d1d;
+      border: 1px solid #d97706; box-shadow: 0 3px 0 #fde68a;
       border-radius: 7px; padding: 7px 10px; font-size: 13px; font-weight: 800;
       white-space: nowrap;
     }
     button.chore-btn {
-      background: linear-gradient(180deg, #7dd3fc 0%, #0284c7 100%);
-      color: #ffffff;
-      border: 1px solid #0369a1; box-shadow: 0 3px 0 #bae6fd;
+      background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+      color: #fef9c3;
+      border: 1px solid #facc15; box-shadow: 0 3px 0 #fde68a;
       border-radius: 7px; padding: 9px 6px; font-size: 13px; font-weight: 800;
       width: 100%;
     }
     button.tf-btn {
-      background: #f0f9ff; color: #0c3559;
-      border: 1px solid #7dd3fc; border-radius: 7px;
+      background: #fffbeb; color: #7f1d1d;
+      border: 1px solid #f59e0b; border-radius: 7px;
       padding: 6px 8px; font-size: 13px; font-weight: 800;
     }
-    button.tf-btn.active { background: #0284c7; color: #fff; border-color: #0369a1; }
-    button:active { transform: translateY(2px); box-shadow: 0 1px 0 #bae6fd; }
+    button.tf-btn.active { background: #b91c1c; color: #fef9c3; border-color: #facc15; }
+    button:active { transform: translateY(2px); box-shadow: 0 1px 0 #fde68a; }
     button:disabled { opacity: 0.45; transform: none; }
     .asset-item {
-      border-bottom: 1px dashed #93c5fd; padding: 12px 0;
+      border-bottom: 1px dashed #f59e0b; padding: 12px 0;
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
       cursor: pointer;
     }
@@ -202,32 +202,32 @@
     .up { color: var(--up); font-weight: 800; }
     .down { color: var(--down); font-weight: 800; }
     input, select, textarea {
-      width: 100%; padding: 10px; border: 1px solid #38bdf8;
-      border-radius: 7px; font-size: 15px; background: #ffffff; color: #0f2942;
+      width: 100%; padding: 10px; border: 1px solid #d97706;
+      border-radius: 7px; font-size: 15px; background: #ffffff; color: #3b0d11;
     }
     textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; min-height: 110px; }
     .stack { display: flex; flex-direction: column; gap: 8px; }
     .log { font-size: 13px; color: var(--text); max-height: 220px; overflow: auto; }
-    .log div { padding: 6px 0; border-bottom: 1px dashed #bae6fd; display: flex; justify-content: space-between; gap: 8px; }
+    .log div { padding: 6px 0; border-bottom: 1px dashed #fde68a; display: flex; justify-content: space-between; gap: 8px; }
     .pill {
       display: inline-block; font-size: 12px; font-weight: 800;
-      padding: 2px 7px; border-radius: 5px; border: 1px solid #7dd3fc;
-      background: #e0f2fe; color: #0c3559; margin-left: 4px;
+      padding: 2px 7px; border-radius: 5px; border: 1px solid #f59e0b;
+      background: #fef3c7; color: #7f1d1d; margin-left: 4px;
     }
     .div-pill {
       display: inline-block; font-size: 11px; font-weight: 800;
-      padding: 2px 6px; border-radius: 5px; border: 1px solid #34d399;
+      padding: 2px 6px; border-radius: 5px; border: 1px solid #10b981;
       background: #ecfdf5; color: #047857; margin-left: 4px;
     }
-    .div-pill.vip { border-color: #0284c7; background: #e0f2fe; color: #0369a1; }
-    .zone-high { background: #fef2f2; color: #b91c1c; border-color: #f87171; }
+    .div-pill.vip { border-color: #b91c1c; background: #fef2f2; color: #991b1b; }
+    .zone-high { background: #fee2e2; color: #991b1b; border-color: #ef4444; }
     .zone-low { background: #ecfdf5; color: #047857; border-color: #34d399; }
-    .zone-mid { background: #f0f9ff; color: #0369a1; border-color: #7dd3fc; }
+    .zone-mid { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
     .modal-backdrop {
       position: fixed;
       inset: 0;
       z-index: 60;
-      background: rgba(15, 41, 66, 0.48);
+      background: rgba(59, 13, 17, 0.55);
       backdrop-filter: blur(3px);
       display: flex;
       align-items: center;
@@ -236,9 +236,9 @@
     }
     .modal-card {
       width: 100%; max-width: 440px;
-      background: linear-gradient(180deg, #ffffff 0%, #e8f5fc 100%);
-      border: 2px solid #38bdf8;
-      box-shadow: 0 6px 0 #bae6fd; border-radius: 12px; padding: 16px;
+      background: linear-gradient(180deg, #fffdf7 0%, #fef3c7 100%);
+      border: 2px solid #dc2626;
+      box-shadow: 0 6px 0 #f59e0b; border-radius: 12px; padding: 16px;
       color: var(--text);
       max-height: 88vh;
       overflow: auto;
@@ -256,24 +256,25 @@
           <div class="avatar-box" id="avatarBox" aria-label="案内キャラ">
             <img id="avatarImg" alt="案内キャラ" style="display:none;" />
             <svg id="blockChar" viewBox="0 0 16 16" width="36" height="36" shape-rendering="crispEdges" style="display:block;">
-              <rect x="4" y="1" width="8" height="3" fill="#0284c7" />
-              <rect x="3" y="4" width="10" height="1" fill="#e0f2fe" />
+              <rect x="3" y="1" width="10" height="2" fill="#b91c1c" />
+              <rect x="7" y="2" width="2" height="2" fill="#facc15" />
+              <rect x="3" y="4" width="10" height="1" fill="#fef08a" />
               <rect x="3" y="5" width="10" height="9" fill="#f4c29f" />
-              <rect x="4" y="7" width="2" height="2" fill="#0f2942" />
-              <rect x="10" y="7" width="2" height="2" fill="#0f2942" />
-              <rect id="charMouth" x="6" y="11" width="4" height="1" fill="#0f2942" />
-              <rect id="charCheekL" x="3" y="9" width="1" height="1" fill="#fb7185" opacity="0" />
-              <rect id="charCheekR" x="12" y="9" width="1" height="1" fill="#fb7185" opacity="0" />
+              <rect x="4" y="7" width="2" height="2" fill="#3b0d11" />
+              <rect x="10" y="7" width="2" height="2" fill="#3b0d11" />
+              <rect id="charMouth" x="6" y="11" width="4" height="1" fill="#991b1b" />
+              <rect id="charCheekL" x="3" y="9" width="1" height="1" fill="#ef4444" opacity="0" />
+              <rect id="charCheekR" x="12" y="9" width="1" height="1" fill="#ef4444" opacity="0" />
             </svg>
           </div>
           <div style="min-width:0;">
             <div class="date-badge" id="currentDate">2026-12-23</div>
-            <div class="sub" id="charMoodText">ゼロからスタート！</div>
+            <div class="sub" id="charMoodText">迎春！ゼロからスタート</div>
           </div>
         </div>
         <button class="secondary" id="nextStepBtn">次の日へ ▶</button>
       </div>
-      <div class="news" id="newsBox">❄ ゼロからスタート！</div>
+      <div class="news" id="newsBox">🎍 迎春！ゼロからスタート</div>
       <div class="grid-2">
         <div class="kpi">
           <div class="sub">総資産</div>
@@ -291,7 +292,7 @@
     <!-- タブ1: 市場 -->
     <section id="tab-market" class="card">
       <div class="row" style="margin-bottom:6px;">
-        <strong style="font-size:16px;color:#0c3559;">❄ 市場（タップで詳細ポップアップ）</strong>
+        <strong style="font-size:16px;color:#7f1d1d;">🎍 市場（タップで詳細ポップアップ）</strong>
       </div>
       <div id="marketList"></div>
     </section>
@@ -301,7 +302,7 @@
       <div class="card">
         <div class="summary-banner">
           <div class="row">
-            <strong style="font-size:16px;color:#0c3559;">ポジションサマリ</strong>
+            <strong style="font-size:16px;color:#7f1d1d;">ポジションサマリ</strong>
             <span class="lead" id="holdingsSummary">評価額 ¥0</span>
           </div>
           <div class="grid-3">
@@ -323,12 +324,12 @@
         <div id="holdingsList"></div>
       </div>
       <div class="card">
-        <strong style="font-size:16px;color:#0c3559;">取引・配当履歴</strong>
+        <strong style="font-size:16px;color:#7f1d1d;">取引・配当履歴</strong>
         <div class="log" id="tradeLogList" style="margin-top:8px;"></div>
       </div>
       <div class="card">
         <div class="row">
-          <strong style="font-size:16px;color:#0c3559;">労働・ボーナス履歴</strong>
+          <strong style="font-size:16px;color:#7f1d1d;">労働・ボーナス履歴</strong>
           <span class="sub" id="laborTotalText">累計 ¥0</span>
         </div>
         <div class="log" id="laborLogList" style="margin-top:8px;"></div>
@@ -337,7 +338,7 @@
 
     <!-- タブ3: 売買・FX別口座 -->
     <section id="tab-trade" class="card hidden">
-      <strong style="font-size:16px;color:#0c3559;">株・インデックス売買（数量指定）</strong>
+      <strong style="font-size:16px;color:#7f1d1d;">株・インデックス売買（数量指定）</strong>
       <div class="stack" style="margin-top:8px;">
         <select id="tradeSymbol"></select>
         <div class="grid-2">
@@ -351,8 +352,8 @@
         </div>
       </div>
 
-      <hr id="fxSectionAnchor" style="margin:14px 0; border:0; border-top:1px dashed #7dd3fc;" />
-      <strong style="font-size:16px;color:#0c3559;">FX別口座</strong>
+      <hr id="fxSectionAnchor" style="margin:14px 0; border:0; border-top:1px dashed #f59e0b;" />
+      <strong style="font-size:16px;color:#7f1d1d;">FX別口座</strong>
 
       <div class="summary-banner" style="margin-top:8px;">
         <div class="grid-3" style="margin-top:0;">
@@ -388,9 +389,9 @@
           <div class="sub" id="fxTickCount">0 / 20</div>
         </div>
         <div class="mini-strip" id="fxLockStatus">本日のFXチャート枠: 残り20回</div>
-        <svg id="fxChart" viewBox="0 0 320 90" style="width:100%;height:96px;background:#f0f9ff;border:1px solid #38bdf8;border-radius:7px;">
-          <line x1="8" y1="45" x2="312" y2="45" stroke="#93c5fd" stroke-dasharray="4 4" />
-          <polyline id="fxLine" fill="none" stroke="#0284c7" stroke-width="2.5" points="" />
+        <svg id="fxChart" viewBox="0 0 320 90" style="width:100%;height:96px;background:#fffbeb;border:1px solid #d97706;border-radius:7px;">
+          <line x1="8" y1="45" x2="312" y2="45" stroke="#fcd34d" stroke-dasharray="4 4" />
+          <polyline id="fxLine" fill="none" stroke="#b91c1c" stroke-width="2.5" points="" />
         </svg>
         <div class="grid-2">
           <button class="secondary" id="fxTickOnceBtn">1回動かす</button>
@@ -405,7 +406,7 @@
 
     <!-- タブ4: 預金通帳 -->
     <section id="tab-bank" class="card hidden">
-      <strong style="font-size:16px;color:#0c3559;">銀行預金（生活防衛資金・18歩決算）</strong>
+      <strong style="font-size:16px;color:#7f1d1d;">銀行預金（生活防衛資金・18歩決算）</strong>
       <div class="grid-2" style="margin-top:8px;">
         <input type="number" id="bankAmount" min="1" step="10" value="50" />
         <div class="grid-2" style="margin-top:0;">
@@ -413,8 +414,8 @@
           <button class="secondary" id="wdBtn">引き出す</button>
         </div>
       </div>
-      <hr style="margin:14px 0; border:0; border-top:1px dashed #7dd3fc;" />
-      <strong style="font-size:16px;color:#0c3559;">預金通帳（入出金・利息履歴）</strong>
+      <hr style="margin:14px 0; border:0; border-top:1px dashed #f59e0b;" />
+      <strong style="font-size:16px;color:#7f1d1d;">預金通帳（入出金・利息履歴）</strong>
       <div class="log" id="bankLogList" style="margin-top:8px;"></div>
       <div class="mini-strip" id="accruedInterestText" style="margin-top:8px;">次回決算（18歩ごと）までの見込み利息: ¥0.00</div>
     </section>
@@ -423,7 +424,7 @@
     <section id="tab-parent" class="hidden">
       <div class="card">
         <div id="parentLockBox" class="stack">
-          <strong style="color:#0c3559;">親用管理画面（PINロック）</strong>
+          <strong style="color:#7f1d1d;">親用管理画面（PINロック）</strong>
           <input type="password" id="pinInput" inputmode="numeric" placeholder="PINを入力" />
           <button class="primary" id="unlockBtn">ロック解除</button>
         </div>
@@ -440,14 +441,14 @@
           </div>
           <div class="sub" id="dailyStatusText">本日の子ども進行: 未実行</div>
           <div class="sub" id="stepRangeText">ステップ: 0 / 0</div>
-          <hr style="margin:8px 0; border:0; border-top:1px dashed #7dd3fc;" />
+          <hr style="margin:8px 0; border:0; border-top:1px dashed #f59e0b;" />
           <strong>毎日のお手伝い付与</strong>
           <div class="grid-3" style="margin-top:4px;">
             <button class="chore-btn" id="choreBathCleanBtn">＋ 風呂掃除<br>¥10</button>
             <button class="chore-btn" id="choreBathTidyBtn">＋ 風呂片付<br>¥5</button>
             <button class="chore-btn" id="choreTrashBtn">＋ ゴミ捨て<br>¥10</button>
           </div>
-          <hr style="margin:8px 0; border:0; border-top:1px dashed #7dd3fc;" />
+          <hr style="margin:8px 0; border:0; border-top:1px dashed #f59e0b;" />
           <strong>自由付与 / 自由払い（金額指定＋／−）</strong>
           <div class="kpi" style="margin-top:4px;">
             <div class="grid-2">
@@ -460,12 +461,12 @@
             </div>
           </div>
           <div class="sub">定期自動ボーナス: 毎年 3/19・6/18・9/17・12/17 に +¥350</div>
-          <hr style="margin:8px 0; border:0; border-top:1px dashed #7dd3fc;" />
+          <hr style="margin:8px 0; border:0; border-top:1px dashed #f59e0b;" />
           <strong>キャラの顔写真設定</strong>
           <label class="sub">写真フォルダから息子の写真を選択（保存されます）</label>
           <input type="file" id="avatarInput" accept="image/*" />
           <button class="secondary" id="clearAvatarBtn">写真を外してブロックキャラに戻す</button>
-          <hr style="margin:8px 0; border:0; border-top:1px dashed #7dd3fc;" />
+          <hr style="margin:8px 0; border:0; border-top:1px dashed #f59e0b;" />
           <strong>セーブデータ書き出し・貼り付け復元</strong>
           <div class="grid-2">
             <button class="secondary" id="showBackupBtn">JSONを表示</button>
@@ -482,7 +483,7 @@
         </div>
       </div>
       <div class="card">
-        <strong style="font-size:16px;color:#0c3559;">イベント履歴</strong>
+        <strong style="font-size:16px;color:#7f1d1d;">イベント履歴</strong>
         <div class="log" id="eventLogList" style="margin-top:8px;"></div>
       </div>
     </section>
@@ -492,7 +493,7 @@
   <div id="chartModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card stack">
       <div class="row">
-        <strong id="chartTitle" style="font-size:17px;color:#0c3559;">銘柄チャート</strong>
+        <strong id="chartTitle" style="font-size:17px;color:#7f1d1d;">銘柄チャート</strong>
         <button class="secondary" id="closeChartBtn">閉じる</button>
       </div>
       <div id="chartMeta" class="kpi" style="font-size:13px;line-height:1.5;"></div>
@@ -502,10 +503,10 @@
         <button class="tf-btn" data-tf="hourly">時間足（短期）</button>
       </div>
       <div class="sub" id="chartStats">高値: ¥0 / 安値: ¥0 / 位置: -</div>
-      <svg id="detailChart" viewBox="0 0 360 150" style="width:100%;height:156px;background:#f0f9ff;border:1px solid #38bdf8;border-radius:7px;">
-        <line x1="8" y1="18" x2="352" y2="18" stroke="#bae6fd" stroke-dasharray="4 4" />
-        <line x1="8" y1="132" x2="352" y2="132" stroke="#bae6fd" stroke-dasharray="4 4" />
-        <polyline id="detailLine" fill="none" stroke="#0284c7" stroke-width="3" points="" />
+      <svg id="detailChart" viewBox="0 0 360 150" style="width:100%;height:156px;background:#fffbeb;border:1px solid #d97706;border-radius:7px;">
+        <line x1="8" y1="18" x2="352" y2="18" stroke="#fde68a" stroke-dasharray="4 4" />
+        <line x1="8" y1="132" x2="352" y2="132" stroke="#fde68a" stroke-dasharray="4 4" />
+        <polyline id="detailLine" fill="none" stroke="#b91c1c" stroke-width="3" points="" />
       </svg>
       <button class="primary" id="goTradeFromChartBtn">この銘柄を売買画面で選ぶ</button>
     </div>
@@ -514,7 +515,7 @@
   <!-- 再確認ポップアップ -->
   <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card stack">
-      <strong id="confirmTitle" style="font-size:17px;color:#0c3559;">実行の確認</strong>
+      <strong id="confirmTitle" style="font-size:17px;color:#7f1d1d;">実行の確認</strong>
       <div id="confirmBody" class="kpi" style="line-height:1.65;font-size:14px;"></div>
       <div class="grid-2">
         <button class="primary" id="confirmYesBtn">はい（実行する）</button>
@@ -526,14 +527,14 @@
   <!-- 通知ポップアップ -->
   <div id="noticeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card stack">
-      <strong id="noticeTitle" style="font-size:18px;color:#0c3559;">お知らせ</strong>
+      <strong id="noticeTitle" style="font-size:18px;color:#7f1d1d;">お知らせ</strong>
       <div id="noticeBody" class="kpi" style="line-height:1.65;font-size:14px;"></div>
       <button class="primary" id="noticeOkBtn">OK</button>
     </div>
   </div>
 
   <nav class="tabs">
-    <button class="active" data-tab="market">❄ 市場</button>
+    <button class="active" data-tab="market">🎍 市場</button>
     <button data-tab="holdings">保有</button>
     <button data-tab="trade">売買</button>
     <button data-tab="bank">預金</button>
@@ -546,15 +547,16 @@
       if (!canvas) return;
       const ctx = canvas.getContext("2d");
       let w = 0, h = 0;
-      const flakes = Array.from({ length: 48 }, (_, i) => ({
+      const flakes = Array.from({ length: 42 }, (_, i) => ({
         x: Math.random(),
         y: Math.random(),
-        r: 1.5 + (i % 4) * 1.15,
-        vy: 0.00042 + (i % 5) * 0.00016,
-        swayAmp: 0.00035 + (i % 3) * 0.00022,
+        r: 1.6 + (i % 4) * 1.1,
+        vy: 0.00038 + (i % 5) * 0.00014,
+        swayAmp: 0.00035 + (i % 3) * 0.0002,
         swaySpeed: 0.0008 + (i % 4) * 0.00035,
         phase: Math.random() * Math.PI * 2,
-        alpha: 0.55 + (i % 4) * 0.12
+        alpha: 0.55 + (i % 3) * 0.16,
+        isGold: i % 3 !== 0
       }));
       function resize() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -568,7 +570,7 @@
       window.addEventListener("resize", resize);
       function tickSnow(t) {
         ctx.clearRect(0, 0, w, h);
-        const gust = Math.sin(t * 0.00035) * 0.00025;
+        const gust = Math.sin(t * 0.00035) * 0.00022;
         for (const f of flakes) {
           f.y += f.vy;
           f.x += Math.sin(t * f.swaySpeed + f.phase) * f.swayAmp + gust;
@@ -577,8 +579,10 @@
           if (f.x < -0.04) f.x = 1.04;
           ctx.beginPath();
           ctx.arc(f.x * w, f.y * h, f.r, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
-          ctx.shadowColor = "rgba(14, 116, 144, 0.22)";
+          ctx.fillStyle = f.isGold
+            ? `rgba(234, 179, 8, ${f.alpha})`
+            : `rgba(255, 251, 235, ${f.alpha + 0.15})`;
+          ctx.shadowColor = f.isGold ? "rgba(202, 138, 4, 0.25)" : "rgba(185, 28, 28, 0.15)";
           ctx.shadowBlur = 3;
           ctx.fill();
         }
@@ -588,8 +592,8 @@
       requestAnimationFrame(tickSnow);
     })();
 
-    const STORAGE_KEY = "kids_finance_sim_v15";
-    const LEGACY_KEYS = ["kids_finance_sim_v14", "kids_finance_sim_v13", "kids_finance_sim_v12", "kids_finance_sim_v11", "kids_finance_sim_v10", "kids_finance_sim_v9", "kids_finance_sim_v8", "kids_finance_sim_v7", "kids_finance_sim_v6"];
+    const STORAGE_KEY = "kids_finance_sim_v16";
+    const LEGACY_KEYS = ["kids_finance_sim_v15", "kids_finance_sim_v14", "kids_finance_sim_v13", "kids_finance_sim_v12", "kids_finance_sim_v11", "kids_finance_sim_v10", "kids_finance_sim_v9", "kids_finance_sim_v8", "kids_finance_sim_v7", "kids_finance_sim_v6"];
     const AVATAR_KEY = "kids_finance_sim_avatar_v1";
     const PIN = "1024";
     const FX_MAX_TICKS = 20;
@@ -1055,8 +1059,8 @@
         const y = h - pad - ((v - min) / span) * (h - pad * 2);
         return `${x.toFixed(1)},${y.toFixed(1)}`;
       }).join(" ");
-      const color = series[series.length - 1] >= series[0] ? "#059669" : "#dc2626";
-      return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="background:#f0f9ff;border:1px solid #7dd3fc;border-radius:5px;"><polyline fill="none" stroke="${color}" stroke-width="2" points="${pts}" /></svg>`;
+      const color = series[series.length - 1] >= series[0] ? "#047857" : "#dc2626";
+      return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="background:#fffbeb;border:1px solid #f59e0b;border-radius:5px;"><polyline fill="none" stroke="${color}" stroke-width="2" points="${pts}" /></svg>`;
     }
 
     function buildDetailSeries(id, tf) {
@@ -1264,20 +1268,20 @@
       if (!box || !mood) return;
       const base = Math.max(100, state.laborBase);
       if (total >= base * 1.15) {
-        box.style.background = "#bae6fd"; box.style.borderColor = "#0284c7";
+        box.style.background = "#fef08a"; box.style.borderColor = "#b91c1c";
         if (mouth) { mouth.setAttribute("x", "5"); mouth.setAttribute("y", "10"); mouth.setAttribute("width", "6"); mouth.setAttribute("height", "2"); }
         if (cheekL && cheekR) { cheekL.setAttribute("opacity", "1"); cheekR.setAttribute("opacity", "1"); }
-        mood.textContent = "絶好調！";
+        mood.textContent = "大吉！絶好調";
       } else if (state.laborBase > 0 && total < state.laborBase * 0.85) {
-        box.style.background = "#fee2e2"; box.style.borderColor = "#dc2626";
+        box.style.background = "#fecaca"; box.style.borderColor = "#dc2626";
         if (mouth) { mouth.setAttribute("x", "6"); mouth.setAttribute("y", "12"); mouth.setAttribute("width", "4"); mouth.setAttribute("height", "1"); }
         if (cheekL && cheekR) { cheekL.setAttribute("opacity", "0"); cheekR.setAttribute("opacity", "0"); }
-        mood.textContent = "ピンチ！分散も大事";
+        mood.textContent = "末吉？分散も大事";
       } else {
-        box.style.background = "#e0f2fe"; box.style.borderColor = "#0284c7";
+        box.style.background = "#fef3c7"; box.style.borderColor = "#b91c1c";
         if (mouth) { mouth.setAttribute("x", "6"); mouth.setAttribute("y", "11"); mouth.setAttribute("width", "4"); mouth.setAttribute("height", "1"); }
         if (cheekL && cheekR) { cheekL.setAttribute("opacity", "0"); cheekR.setAttribute("opacity", "0"); }
-        mood.textContent = state.laborBase === 0 ? "ゼロからスタート！" : "コツコツいこう！";
+        mood.textContent = state.laborBase === 0 ? "迎春！ゼロからスタート" : "コツコツいこう！";
       }
     }
 
@@ -1347,11 +1351,11 @@
       const newsEl = document.getElementById("newsBox");
       if (newsEl.classList.contains("alert")) return;
       if (!latestKey) {
-        newsEl.textContent = clipNews20("❄ ゼロからスタート！");
+        newsEl.textContent = clipNews20("🎍 迎春！ゼロからスタート");
         newsEl.className = "news";
         return;
       }
-      newsEl.textContent = clipNews20(`❄ ${events[latestKey]}`);
+      newsEl.textContent = clipNews20(`🎍 ${events[latestKey]}`);
       if (advanceTriggered && latestKey !== lastTriggeredEvent) {
         lastTriggeredEvent = latestKey;
         newsEl.className = "news flash";
